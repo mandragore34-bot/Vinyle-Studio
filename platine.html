@@ -334,7 +334,8 @@
         crackle: false,
         angle: 0,
         lastTs: 0,
-        sourceLabel: ''
+        sourceLabel: '',
+        sourceType: 'audio'
       };
 
       function setStatus(msg) { statusEl.textContent = msg; }
@@ -366,7 +367,11 @@
 
       function setSpeed(rpm) {
         state.speed = rpm === 45 ? 45 : 33;
-        audio.playbackRate = state.speed === 45 ? 1.15 : 1.0;
+        const rate = state.speed === 45 ? 1.15 : 1.0;
+        audio.playbackRate = rate;
+        if (ytPlayer && ytReady && ytPlayer.setPlaybackRate) {
+          try { ytPlayer.setPlaybackRate(state.speed === 45 ? 1.25 : 1); } catch (_) {}
+        }
         rpm33.classList.toggle('active', state.speed === 33);
         rpm45.classList.toggle('active', state.speed === 45);
       }
@@ -484,6 +489,14 @@
 
       playBtn.addEventListener('click', () => {
         crackle.resume();
+        if (state.sourceType === 'youtube' && ytPlayer && ytReady) {
+          try {
+            const s = ytPlayer.getPlayerState();
+            if (s === YT.PlayerState.PLAYING) ytPlayer.pauseVideo();
+            else ytPlayer.playVideo();
+          } catch (_) {}
+          return;
+        }
         if (audio.paused) play(); else pause();
       });
 
@@ -521,10 +534,18 @@
       });
 
       seek.addEventListener('input', () => {
+        if (state.sourceType === 'youtube' && ytPlayer && ytReady) {
+          try { const dur = ytPlayer.getDuration() || 0; if (dur > 0) ytPlayer.seekTo((parseInt(seek.value,10)/1000)*dur, true); } catch (_) {}
+          return;
+        }
         const dur = audio.duration || 0;
         if (dur > 0) audio.currentTime = (parseInt(seek.value, 10) / 1000) * dur;
       });
-      volume.addEventListener('input', () => { audio.volume = parseFloat(volume.value); });
+      volume.addEventListener('input', () => {
+        const v = parseFloat(volume.value);
+        audio.volume = v;
+        if (ytPlayer && ytReady && ytPlayer.setVolume) try { ytPlayer.setVolume(Math.round(v * 100)); } catch (_) {}
+      });
       audio.volume = parseFloat(volume.value);
 
       rpm33.addEventListener('click', () => { setSpeed(33); if (state.playing) setStatus('Lecture en cours — 33 RPM'); });
@@ -624,7 +645,9 @@
           cover: String(row.cover || ''),
           vinylColor: String(row.vinyl_color || row.vinylColor || '#1a1a1a'),
           speed: Number(row.speed) === 45 ? 45 : 33,
-          savedAt: row.saved_at ? Date.parse(row.saved_at) : (row.savedAt || Date.now())
+          savedAt: row.saved_at ? Date.parse(row.saved_at) : (row.savedAt || Date.now()),
+          audioUrl: String(row.audio_url || row.audioUrl || ''),
+          youtubeId: String(row.youtube_id || row.youtubeId || '')
         };
       }
 
@@ -735,6 +758,27 @@
         });
       }
 
+      function normText(s) {
+        return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+      function scoreTrack(candidate, query) {
+        const nq = normText(query);
+        const nt = normText((candidate.title || '') + ' ' + (candidate.artist || ''));
+        let score = 0;
+        if (nt === nq) score += 100;
+        if (nt.includes(nq) || nq.includes(nt)) score += 40;
+        nq.split(' ').filter(Boolean).forEach(t => { if (nt.includes(t)) score += 5; });
+        return score;
+      }
+      function pickBestTrack(candidates, query) {
+        let best = null, bestScore = -1;
+        for (const c of candidates) {
+          const s = scoreTrack(c, query);
+          if (s > bestScore) { bestScore = s; best = c; }
+        }
+        return best;
+      }
+
       async function searchTrackClient(title, artist) {
         const query = [title, artist].filter(Boolean).join(' ').trim();
         const errors = [];
@@ -745,34 +789,118 @@
             const hostData = await hostRes.json();
             const host = (hostData.data || [])[0];
             if (host) {
-              const res = await fetch(host + '/v1/tracks/search?app_name=VinylFSound&limit=5&query=' + encodeURIComponent(query));
+              const res = await fetch(host + '/v1/tracks/search?app_name=VinylFSound&limit=8&query=' + encodeURIComponent(query));
               if (res.ok) {
                 const data = await res.json();
-                const r = (data.data || []).find(x => x.id);
-                if (r) return { title: r.title || title, artist: (r.user && r.user.name) || artist, preview: host + '/v1/tracks/' + r.id + '/stream?app_name=VinylFSound', artwork: (r.artwork && (r.artwork['480x480'] || r.artwork['150x150'])) || '', source: 'audius' };
+                const candidates = (data.data || []).filter(x => x.id).map(r => ({ title: r.title || title, artist: (r.user && r.user.name) || artist, preview: host + '/v1/tracks/' + r.id + '/stream?app_name=VinylFSound', artwork: (r.artwork && (r.artwork['480x480'] || r.artwork['150x150'])) || '', source: 'audius' }));
+                const best = pickBestTrack(candidates, query);
+                if (best) return best;
               }
             }
           }
         } catch (e) { errors.push('audius'); }
         // iTunes fallback (30s preview)
         try {
-          const res = await fetch('https://itunes.apple.com/search?media=music&limit=5&term=' + encodeURIComponent(query));
+          const res = await fetch('https://itunes.apple.com/search?media=music&limit=8&term=' + encodeURIComponent(query));
           if (res.ok) {
             const data = await res.json();
-            const r = (data.results || []).find(x => x.previewUrl);
-            if (r) return { title: r.trackName || title, artist: r.artistName || artist, preview: r.previewUrl, artwork: (r.artworkUrl100 || '').replace('100x100bb','600x600bb'), source: 'itunes', isPreview: true };
+            const candidates = (data.results || []).filter(x => x.previewUrl).map(r => ({ title: r.trackName || title, artist: r.artistName || artist, preview: r.previewUrl, artwork: (r.artworkUrl100 || '').replace('100x100bb','600x600bb'), source: 'itunes', isPreview: true }));
+            const best = pickBestTrack(candidates, query);
+            if (best) return best;
           }
         } catch (e) { errors.push('itunes'); }
         throw new Error('Aucune source audio trouvée (' + (errors.join(', ') || 'aucun résultat') + ')');
       }
 
+      // --- YouTube IFrame support ---
+      let ytApiReady = false, ytApiLoading = false, ytPlayer = null, ytReady = false, ytPendingVideo = null, ytPoll = null;
+      function loadYouTubeApi() {
+        if (ytApiReady || ytApiLoading) return;
+        ytApiLoading = true;
+        const s = document.createElement('script');
+        s.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(s);
+        window.onYouTubeIframeAPIReady = () => { ytApiReady = true; if (ytPendingVideo) playYouTube(ytPendingVideo); };
+      }
+      function ensureYtPlayer() {
+        if (ytPlayer) return ytPlayer;
+        let host = document.getElementById('yt-host');
+        if (!host) {
+          host = document.createElement('div');
+          host.id = 'yt-host';
+          host.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0;pointer-events:none';
+          host.innerHTML = '<div id="yt-player"></div>';
+          document.body.appendChild(host);
+        }
+        ytPlayer = new YT.Player('yt-player', {
+          height: '1', width: '1', videoId: '',
+          playerVars: { autoplay: 1, controls: 0, rel: 0, modestbranding: 1, playsinline: 1 },
+          events: {
+            onReady: () => { ytReady = true; if (ytPendingVideo) playYouTube(ytPendingVideo); },
+            onStateChange: (e) => {
+              if (e.data === YT.PlayerState.PLAYING) { state.playing = true; setArm(true); playBtn.textContent = 'Pause'; startYtPoll(); }
+              else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) { state.playing = false; setArm(false); playBtn.textContent = 'Lecture'; stopYtPoll(); }
+            }
+          }
+        });
+        return ytPlayer;
+      }
+      function startYtPoll() {
+        stopYtPoll();
+        ytPoll = setInterval(() => {
+          if (!ytPlayer || !ytReady) return;
+          try {
+            const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+            const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+            timeDisplay.textContent = fmtTime(cur) + ' / ' + fmtTime(dur);
+            if (dur > 0) seek.value = String(Math.round((cur / dur) * 1000));
+          } catch (_) {}
+        }, 500);
+      }
+      function stopYtPoll() { if (ytPoll) { clearInterval(ytPoll); ytPoll = null; } }
+      function playYouTube(videoId) {
+        ytPendingVideo = videoId;
+        loadYouTubeApi();
+        if (!ytApiReady) return;
+        ensureYtPlayer();
+        if (!ytReady) return;
+        try {
+          if (ytPlayer.loadVideoById) ytPlayer.loadVideoById(videoId);
+          if (ytPlayer.setPlaybackRate) ytPlayer.setPlaybackRate(state.speed === 45 ? 1.15 : 1.0);
+          if (ytPlayer.setVolume) ytPlayer.setVolume(Math.round((parseFloat(volume.value) || 0.9) * 100));
+        } catch (_) {}
+      }
+      function stopYouTube() { try { if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (_) {} stopYtPoll(); }
+
       async function playFavoriteFromApi(fav, card) {
-        fbStatus.textContent = 'Recherche audio…';
+        fbStatus.textContent = 'Chargement…';
         card.style.opacity = '0.7';
         try {
-          const result = await searchTrackClient(fav.title, fav.artist);
           applyVinylColor(fav.vinylColor || '#1a1a1a');
           setSpeed(fav.speed || 33);
+          setCover(fav.cover || '');
+          if (fav.youtubeId) {
+            state.sourceType = 'youtube';
+            audio.pause(); audio.removeAttribute('src'); audio.load();
+            setTrackMeta(fav.title, fav.artist, 'Source: YouTube');
+            playYouTube(fav.youtubeId);
+            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori') + ' [YouTube]';
+            return;
+          }
+          stopYouTube();
+          state.sourceType = 'audio';
+          if (fav.audioUrl) {
+            setTrackMeta(fav.title, fav.artist, 'Source: fichier original');
+            audio.src = fav.audioUrl;
+            audio.playbackRate = (fav.speed === 45 ? 1.15 : 1.0);
+            await play();
+            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori');
+            return;
+          }
+          fbStatus.textContent = 'Recherche audio…';
+          const result = await searchTrackClient(fav.title, fav.artist);
+          state.sourceType = 'audio';
+          stopYouTube();
           setCover(fav.cover || result.artwork || '');
           const srcLabel = 'Source: ' + (result.source || 'recherche') + (result.isPreview ? ' (aperçu 30s)' : '');
           setTrackMeta(fav.title || result.title, fav.artist || result.artist, srcLabel);
