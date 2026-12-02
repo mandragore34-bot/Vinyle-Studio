@@ -1491,7 +1491,7 @@
       function secC(t,a,k){ return a&&a.length?'<h3>'+t+'</h3>'+a.map(function(x,i){return rowC(x,k,i)}).join(''):''; }
       function showCat(html,n,push){ if(push&&catList.innerHTML) catHist.push({h:catList.innerHTML,v:catCv}); catCv=n; catList.innerHTML=html; catBack.style.display=catHist.length?'block':'none'; catView.scrollTop=0; }
       function listsC(d){ const n={songs:d.songs||d.tracks||[],albums:d.albums||[],artists:d.artists||[]}; catHist=[]; showCat(secC('Artistes',n.artists,'artist')+secC('Albums',n.albums,'album')+secC('Titres',n.songs,'song')||'<p>Aucun résultat.</p>',n,false); }
-      function catErr(e){ catList.innerHTML='<p>Catalogue indisponible ('+escC(e&&e.message?e.message:e)+').</p>'; }
+      function catErr(e){ const msg = escC(e&&e.message?e.message:e); const hint = !getDowntifyUrl() ? '<br><br>Renseigne l’URL de ton serveur Downtify dans la carte <b>Downtify</b> (ex: http://192.168.1.68:8765) puis clique <b>Login</b>.' : '<br><br>Vérifie que Downtify tourne et que tu es connecté (bouton Login).'; catList.innerHTML='<p>Catalogue indisponible ('+msg+').'+hint+'</p>'; }
       async function chartC(){ try{ const d = await downtifyFetch('/api/discover/chart?limit=12'); listsC(d||{}); }catch(e){ catErr(e); } }
       async function catSearch(v){ if(!v||!v.trim()){ chartC(); return; } try{ const d = await downtifyFetch('/api/finder/search?query='+encodeURIComponent(v.trim())+'&limit=12'); listsC(d||{}); }catch(e){ catErr(e); } }
       function headC(x,sub){ return '<div class="hd">'+(x.cover_url?'<img src="'+escC(x.cover_url)+'" alt="">':'<span class="ph"></span>')+'<div><b>'+escC(nmC(x))+'</b><br><i style="opacity:.65;font-style:normal;font-size:12px">'+escC(sub)+'</i></div></div>'; }
