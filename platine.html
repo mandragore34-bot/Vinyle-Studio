@@ -936,18 +936,21 @@
         playBtn.textContent = 'Pause';
         setArm(true);
         crackle.resume();
+        startTick();
         setStatus('Lecture en cours — ' + (state.speed) + ' RPM');
       });
       audio.addEventListener('pause', () => {
         state.playing = false;
         playBtn.textContent = 'Lecture';
         setArm(false);
+        stopTick();
         if (!audio.ended) setStatus('En pause');
       });
       audio.addEventListener('ended', () => {
         state.playing = false;
         playBtn.textContent = 'Lecture';
         setArm(false);
+        stopTick();
         setStatus('Lecture terminée');
       });
       audio.addEventListener('loadedmetadata', () => {
@@ -1018,18 +1021,19 @@
       });
 
       // Animation
+      let rafId = null;
       function tick(ts) {
+        if (!state.playing) { rafId = null; return; }
         if (!state.lastTs) state.lastTs = ts;
         const dt = Math.min(0.05, (ts - state.lastTs) / 1000);
         state.lastTs = ts;
-        if (state.playing) {
-          const degPerSec = state.speed * 360 / 60;
-          state.angle = (state.angle + degPerSec * dt) % 360;
-          platter.style.transform = 'rotate(' + state.angle.toFixed(2) + 'deg)';
-        }
-        requestAnimationFrame(tick);
+        const degPerSec = state.speed * 360 / 60;
+        state.angle = (state.angle + degPerSec * dt) % 360;
+        platter.style.transform = 'rotate(' + state.angle.toFixed(2) + 'deg)';
+        rafId = requestAnimationFrame(tick);
       }
-      requestAnimationFrame(tick);
+      function startTick() { if (!rafId) { state.lastTs = 0; rafId = requestAnimationFrame(tick); } }
+      function stopTick() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
 
       // Receive favorites from extension content script
       window.addEventListener('message', (ev) => {
@@ -1342,8 +1346,8 @@
           events: {
             onReady: () => { ytReady = true; if (ytPendingVideo) playYouTube(ytPendingVideo); },
             onStateChange: (e) => {
-              if (e.data === YT.PlayerState.PLAYING) { state.playing = true; setArm(true); playBtn.textContent = 'Pause'; startYtPoll(); }
-              else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) { state.playing = false; setArm(false); playBtn.textContent = 'Lecture'; stopYtPoll(); }
+              if (e.data === YT.PlayerState.PLAYING) { state.playing = true; setArm(true); playBtn.textContent = 'Pause'; startYtPoll(); startTick(); }
+              else if (e.data === YT.PlayerState.PAUSED || e.data === YT.PlayerState.ENDED) { state.playing = false; setArm(false); playBtn.textContent = 'Lecture'; stopYtPoll(); stopTick(); }
             }
           }
         });
