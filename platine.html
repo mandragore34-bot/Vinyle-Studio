@@ -31,7 +31,7 @@
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; min-height: 100%; background: radial-gradient(ellipse at top, #3b2a21 0%, #1a1410 55%, #110d0a 100%); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; }
-    body { padding: 24px 24px 130px; }
+    body { padding: 24px 24px 40px; }
     .app { max-width: 1200px; margin: 0 auto; }
     .header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
     .brand h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); letter-spacing: 0.5px; color: var(--gold); }
@@ -104,22 +104,30 @@
       .controls { grid-template-columns: 1fr; }
       .file-actions { grid-template-columns: 1fr; }
     }
-    /* Built-in favorites bar (PWA/local API) */
-    .favorites-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; background: linear-gradient(180deg, rgba(20,20,24,0.94), rgba(10,10,12,0.98)); border-top: 1px solid rgba(212,168,90,0.25); color: #fff; padding: 10px 14px 12px; box-shadow: 0 -8px 30px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
-    .favorites-bar .fb-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
-    .favorites-bar .fb-title { font-size:13px; font-weight:700; color:#d4a85a; }
+    /* Collection bubble + panel */
+    .collection-bubble { position: fixed; right: 22px; bottom: 22px; z-index: 10000; display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 999px; border: 1px solid rgba(212,168,90,0.45); background: linear-gradient(180deg, #2a2118, #17120d); color: #f5efe6; box-shadow: 0 12px 30px rgba(0,0,0,0.45); cursor: pointer; font-weight: 700; }
+    .collection-bubble:hover { border-color: rgba(212,168,90,0.8); transform: translateY(-1px); }
+    .cb-icon { font-size: 18px; line-height: 1; }
+    .cb-label { font-size: 13px; }
+    .cb-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #d4a85a; color: #17120d; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+    .favorites-bar { position: fixed; right: 22px; bottom: 86px; width: min(420px, calc(100vw - 24px)); max-height: min(62vh, 560px); z-index: 9999; background: linear-gradient(180deg, rgba(36,28,23,0.96), rgba(20,16,12,0.98)); border: 1px solid rgba(212,168,90,0.28); border-radius: 20px; color: #fff; padding: 14px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); backdrop-filter: blur(10px); display: none; flex-direction: column; }
+    .favorites-bar.open { display: flex; }
+    .favorites-bar .fb-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+    .favorites-bar .fb-title { font-size:14px; font-weight:700; color:#d4a85a; }
     .favorites-bar .fb-status { font-size:11px; color:rgba(255,255,255,0.65); }
     .favorites-bar .fb-actions { display:flex; gap:8px; align-items:center; }
     .favorites-bar .fb-btn { padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.2); background:transparent; color:#fff; cursor:pointer; font-size:11px; }
-    .favorites-bar .fb-list { display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; }
-    .favorites-bar .fb-card { display:flex; align-items:center; gap:10px; min-width:230px; max-width:280px; padding:8px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#fff; cursor:pointer; text-align:left; flex:0 0 auto; }
+    .favorites-bar .fb-add { display: block; margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(212,168,90,0.45); color: #d4a85a; text-decoration: none; font-size: 12px; font-weight: 700; text-align: center; background: rgba(212,168,90,0.06); }
+    .favorites-bar .fb-add:hover { background: rgba(212,168,90,0.12); }
+    .favorites-bar .fb-list { display:flex; flex-direction:column; gap:10px; overflow-y:auto; min-height:0; padding-right: 2px; }
+    .favorites-bar .fb-card { display:flex; align-items:center; gap:10px; width:100%; padding:8px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#fff; cursor:pointer; text-align:left; }
     .favorites-bar .fb-card:hover { background:rgba(212,168,90,0.1); border-color:rgba(212,168,90,0.35); }
     .favorites-bar .fb-img { width:52px; height:52px; border-radius:8px; object-fit:cover; background:#222; flex:0 0 52px; }
     .favorites-bar .fb-meta { min-width:0; flex:1; }
     .favorites-bar .fb-t { font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .favorites-bar .fb-a { font-size:11px; color:rgba(255,255,255,0.68); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .favorites-bar .fb-i { font-size:10px; color:#d4a85a; margin-top:2px; }
-    .favorites-bar .fb-empty { font-size:12px; color:rgba(255,255,255,0.6); padding:10px 0; }
+    .favorites-bar .fb-empty { font-size:12px; color:rgba(255,255,255,0.7); padding:12px 0; text-align:center; }
   </style>
 </head>
 <body>
@@ -344,20 +352,28 @@
             </div>
           </div>
 
-          <p class="note">Astuce : la barre <strong>★ Favoris FSound</strong> s'affiche automatiquement en bas si l'extension est chargée. Cliquez un favori pour charger sa pochette, sa couleur, sa vitesse et lancer la musique.</p>
+          <p class="note">Astuce : ouvre la bulle <strong>💿 Ma collection</strong> pour voir tes favoris. Pour ajouter un disque, like-le sur <strong>fsound.lol</strong>.</p>
         </div>
       </section>
     </main>
   </div>
 
-  <div class="favorites-bar" id="builtin-favorites-bar" aria-label="Favoris FSound">
+  <button class="collection-bubble" id="collectionBubble" type="button" aria-label="Ma collection" aria-expanded="false">
+    <span class="cb-icon">💿</span>
+    <span class="cb-label">Ma collection</span>
+    <span class="cb-count" id="fbCount">0</span>
+  </button>
+
+  <div class="favorites-bar collection-panel" id="builtin-favorites-bar" aria-label="Ma collection" aria-hidden="true">
     <div class="fb-head">
-      <div class="fb-title">★ Favoris FSound</div>
+      <div class="fb-title">💿 Ma collection</div>
       <div class="fb-actions">
         <div class="fb-status" id="fbStatus">Chargement…</div>
-        <button class="fb-btn" id="fbRefresh" type="button">↻ Rafraîchir</button>
+        <button class="fb-btn" id="fbRefresh" type="button">↻</button>
+        <button class="fb-btn" id="fbClose" type="button" aria-label="Fermer">✕</button>
       </div>
     </div>
+    <a class="fb-add" href="https://fsound.lol/" target="_blank" rel="noopener noreferrer">+ Ajouter un disque depuis fsound.lol</a>
     <div class="fb-list" id="fbList"></div>
   </div>
 
@@ -906,6 +922,17 @@
       const fbList = document.getElementById('fbList');
       const fbStatus = document.getElementById('fbStatus');
       const fbRefresh = document.getElementById('fbRefresh');
+      const fbClose = document.getElementById('fbClose');
+      const fbCount = document.getElementById('fbCount');
+      const collectionBubble = document.getElementById('collectionBubble');
+      const collectionPanel = document.getElementById('builtin-favorites-bar');
+      function setCollectionOpen(open) {
+        collectionPanel.classList.toggle('open', !!open);
+        collectionBubble.setAttribute('aria-expanded', open ? 'true' : 'false');
+        collectionPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      }
+      collectionBubble.addEventListener('click', () => setCollectionOpen(!collectionPanel.classList.contains('open')));
+      if (fbClose) fbClose.addEventListener('click', () => setCollectionOpen(false));
 
       function isBadCover(url) {
         const u = String(url || '');
@@ -994,10 +1021,11 @@
 
       function renderFavoritesBar(favorites) {
         fbList.innerHTML = '';
+        if (fbCount) fbCount.textContent = String(favorites.length);
         if (!favorites.length) {
           const empty = document.createElement('div');
           empty.className = 'fb-empty';
-          empty.textContent = 'Aucun favori. Ajoutez-en depuis FSound avec le bouton ★ Favori.';
+          empty.textContent = 'Aucun disque dans ta collection. Ajoute-en depuis fsound.lol.';
           fbList.appendChild(empty);
           return;
         }
