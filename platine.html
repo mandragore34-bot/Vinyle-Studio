@@ -107,6 +107,7 @@
     /* Collection bubble + panel */
     .collection-bubble { position: fixed; right: 22px; bottom: 22px; z-index: 10000; display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 999px; border: 1px solid rgba(212,168,90,0.45); background: linear-gradient(180deg, #2a2118, #17120d); color: #f5efe6; box-shadow: 0 12px 30px rgba(0,0,0,0.45); cursor: pointer; font-weight: 700; }
     .collection-bubble:hover { border-color: rgba(212,168,90,0.8); transform: translateY(-1px); }
+    .yt-likes-bubble { bottom: 76px; padding: 10px 14px; gap: 8px; font-size: 13px; }
     .cb-icon { font-size: 18px; line-height: 1; }
     .cb-label { font-size: 13px; }
     .cb-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: #d4a85a; color: #17120d; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
@@ -154,7 +155,7 @@
     .crate-info span{font-size:12px;opacity:.75}
     .crate-actions{display:flex;gap:8px;justify-content:center;margin:12px auto 0;width:84%}
     .crate-actions .btn{font-size:12px;padding:8px 12px}
-    @media (max-width:640px){ .favorites-bar{right:12px;bottom:76px;width:min(520px,calc(100vw - 24px))} .collection-bubble{right:12px;bottom:12px} }
+    @media (max-width:640px){ .favorites-bar{right:12px;bottom:76px;width:min(520px,calc(100vw - 24px))} .collection-bubble{right:12px;bottom:12px} .yt-likes-bubble{bottom:66px} }
     .seg{display:flex;gap:6px;margin:0 0 10px}
     .seg button{flex:1;background:#ffffff14;color:#f1ead8;border:1px solid #fff3;border-radius:999px;padding:8px 6px;font:inherit;font-size:12px;cursor:pointer}
     .seg button.on{background:#e9dfc2;color:#2a2a3a;border-color:#e9dfc2;font-weight:700}
@@ -408,6 +409,10 @@
     </main>
   </div>
 
+  <a class="collection-bubble yt-likes-bubble" id="ytLikesBubble" href="https://www.youtube.com/playlist?list=LL" target="_blank" rel="noopener noreferrer" aria-label="Vidéos J’aime YouTube">
+    <span class="cb-icon">▶</span>
+    <span class="cb-label">J’aime YouTube</span>
+  </a>
   <button class="collection-bubble" id="collectionBubble" type="button" aria-label="Ma collection" aria-expanded="false">
     <span class="cb-icon">💿</span>
     <span class="cb-label">Ma collection</span>
