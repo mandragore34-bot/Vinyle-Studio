@@ -166,6 +166,13 @@
     #catList .x{flex:1;min-width:0} #catList .x b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #catList .x i{font-size:11px;opacity:.65;font-style:normal}
     #catList .hd{display:flex;gap:12px;padding:8px 0;align-items:center;color:#f1ead8} #catList .hd img{width:64px;height:64px;border-radius:4px}
     #catList p{margin:0;padding:10px 0;font-size:12px;opacity:.7}
+    #collectionListView .lv-item{display:flex;gap:10px;align-items:center;width:100%;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,0.08);cursor:pointer}
+    #collectionListView .lv-item:hover{background:rgba(255,255,255,0.04)}
+    #collectionListView .lv-cover{width:44px;height:44px;border-radius:6px;object-fit:cover;background:#333;flex:none}
+    #collectionListView .lv-meta{flex:1;min-width:0}
+    #collectionListView .lv-meta b{display:block;font-size:13px;color:#f1ead8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #collectionListView .lv-meta span{display:block;font-size:11px;color:rgba(241,234,216,0.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #collectionListView .lv-play{flex:none}
   </style>
 </head>
 <body>
@@ -430,6 +437,15 @@
     </div>
     <a class="fb-add" href="https://fsound.lol/" target="_blank" rel="noopener noreferrer">+ Ajouter un disque depuis fsound.lol</a>
     <div class="seg" id="modeSeg"><button id="modeLib" class="on" type="button">Ma collection</button><button id="modeCat" type="button">Catalogue</button></div>
+    <div class="row" id="collectionFilterRow" style="gap:8px;margin-bottom:10px;">
+      <input id="collectionFilter" type="search" placeholder="Filtrer ma collection (titre, artiste)…" style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />
+      <select id="collectionSort" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#1a1a1c;color:#fff;font-size:12px;">
+        <option value="recent">Récents</option>
+        <option value="artist">Artiste</option>
+        <option value="title">Titre</option>
+      </select>
+      <button class="fb-btn" id="collectionViewBtn" type="button">Liste</button>
+    </div>
     <div class="row" id="catalogSearchRow" style="gap:8px;margin-bottom:10px;">
       <input id="catalogSearch" type="search" placeholder="Chercher artiste, album, titre…" style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />
       <button class="fb-btn" id="catalogSearchBtn" type="button">Chercher</button>
@@ -451,6 +467,7 @@
       </div>
     </div>
     <div class="fb-list" id="fbList" style="display:none"></div>
+    <div id="collectionListView" style="display:none;max-height:52vh;overflow:auto;"></div>
   </div>
 
   <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
@@ -1113,6 +1130,15 @@
       const crateMeta = document.getElementById('crateMeta');
       let crateFavs = [];
       let crateSel = 0;
+      let collectionAllFavs = [];
+      let collectionViewMode = 'crate';
+      let collectionFilterText = '';
+      let collectionSortMode = 'recent';
+      const collectionFilterInput = document.getElementById('collectionFilter');
+      const collectionSortSel = document.getElementById('collectionSort');
+      const collectionViewBtn = document.getElementById('collectionViewBtn');
+      const collectionListView = document.getElementById('collectionListView');
+      const collectionFilterRow = document.getElementById('collectionFilterRow');
       function setCollectionOpen(open) {
         collectionPanel.classList.toggle('open', !!open);
         collectionBubble.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1351,8 +1377,39 @@
         crateLabel.textContent = cur.artist || 'Ma collection';
       }
 
+      function getCollectionFiltered() {
+        let list = Array.isArray(collectionAllFavs) ? collectionAllFavs.slice() : [];
+        const q = String(collectionFilterText || '').toLowerCase().trim();
+        if (q) list = list.filter(f => ((f.title||'') + ' ' + (f.artist||'')).toLowerCase().includes(q));
+        if (collectionSortMode === 'artist') list.sort((a,b) => (a.artist||'').localeCompare(b.artist||'', 'fr') || (a.title||'').localeCompare(b.title||'', 'fr'));
+        else if (collectionSortMode === 'title') list.sort((a,b) => (a.title||'').localeCompare(b.title||'', 'fr'));
+        else list.sort((a,b) => (b.savedAt||0) - (a.savedAt||0));
+        return list;
+      }
+
+      function renderCollectionList(favs) {
+        if (!collectionListView) return;
+        if (!favs.length) { collectionListView.innerHTML = '<div class="note" style="padding:12px 0;">Aucun résultat.</div>'; return; }
+        const esc = s => String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        collectionListView.innerHTML = favs.slice(0, 500).map((f, i) => {
+          const cover = f.cover ? '<img class="lv-cover" src="'+esc(f.cover)+'" alt="" loading="lazy">' : '<div class="lv-cover"></div>';
+          return '<div class="lv-item" data-i="'+i+'">'+cover+'<div class="lv-meta"><b>'+esc(f.title||'Sans titre')+'</b><span>'+esc(f.artist||'Artiste inconnu')+'</span></div><button class="fb-btn lv-play" data-play="'+i+'" type="button">▶</button></div>';
+        }).join('');
+      }
+
       function renderFavoritesBar(favorites) {
-        renderCrate(favorites);
+        collectionAllFavs = Array.isArray(favorites) ? favorites.slice() : [];
+        const filtered = getCollectionFiltered();
+        if (collectionViewMode === 'list') {
+          crateWrap.style.display = 'none';
+          collectionListView.style.display = 'block';
+          renderCollectionList(filtered);
+          if (fbCount) fbCount.textContent = String(filtered.length);
+        } else {
+          collectionListView.style.display = 'none';
+          crateWrap.style.display = '';
+          renderCrate(filtered);
+        }
       }
 
       // --- YouTube IFrame support ---
@@ -1485,6 +1542,24 @@
       }
 
       fbRefresh.addEventListener('click', () => { lastSearchTs = 0; loadFavoritesFromApi(true); });
+      function applyCollectionControls() { renderFavoritesBar(collectionAllFavs); }
+      if (collectionFilterInput) collectionFilterInput.addEventListener('input', (e) => { collectionFilterText = e.target.value || ''; applyCollectionControls(); });
+      if (collectionSortSel) collectionSortSel.addEventListener('change', (e) => { collectionSortMode = e.target.value || 'recent'; applyCollectionControls(); });
+      if (collectionViewBtn) collectionViewBtn.addEventListener('click', () => { collectionViewMode = collectionViewMode === 'crate' ? 'list' : 'crate'; collectionViewBtn.textContent = collectionViewMode === 'crate' ? 'Liste' : 'Bac'; applyCollectionControls(); });
+      if (collectionListView) collectionListView.addEventListener('click', (e) => {
+        const playBtn = e.target.closest('[data-play]');
+        const item = e.target.closest('.lv-item');
+        const idx = playBtn ? Number(playBtn.dataset.play) : (item ? Number(item.dataset.i) : NaN);
+        if (!Number.isFinite(idx)) return;
+        const list = getCollectionFiltered();
+        const fav = list[idx];
+        if (!fav) return;
+        if (playBtn) { playFavoriteFromApi(fav, null); return; }
+        crateSel = Math.max(0, crateFavs.indexOf(fav));
+        collectionViewMode = 'crate';
+        if (collectionViewBtn) collectionViewBtn.textContent = 'Liste';
+        renderFavoritesBar(collectionAllFavs);
+      });
       const downtifyUrlInput = document.getElementById('downtifyUrl');
       const downtifySaveBtn = document.getElementById('downtifySave');
       const downtifyStatus = document.getElementById('downtifyStatus');
@@ -1573,7 +1648,26 @@
         }
         catStatus.textContent = 'Aucune source complète trouvée pour ' + title + '.';
       }
-      function setMode(m){ catMode=m; modeLib.classList.toggle('on', m==='lib'); modeCat.classList.toggle('on', m==='cat'); crateWrap.style.display = m==='lib' ? '' : 'none'; catView.style.display = m==='cat' ? '' : 'none'; catalogSearchRow.style.display = 'flex'; const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none'; if (m==='cat' && (!catLoaded || !catList.querySelector('button.r'))) { catLoaded=true; chartC(); } if (m==='cat') { catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)'; } else { catalogSearchInput.placeholder='Chercher dans le catalogue (artiste, titre, album)…'; lastSearchTs = 0; loadFavoritesFromApi(); } }
+      function setMode(m){
+        catMode=m;
+        modeLib.classList.toggle('on', m==='lib');
+        modeCat.classList.toggle('on', m==='cat');
+        catView.style.display = m==='cat' ? '' : 'none';
+        catalogSearchRow.style.display = 'flex';
+        if (collectionFilterRow) collectionFilterRow.style.display = m==='lib' ? 'flex' : 'none';
+        const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none';
+        if (m==='cat') {
+          crateWrap.style.display = 'none';
+          if (collectionListView) collectionListView.style.display = 'none';
+          if (!catLoaded || !catList.querySelector('button.r')) { catLoaded=true; chartC(); }
+          catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)';
+        } else {
+          catalogSearchInput.placeholder='Filtrer/chercher dans le catalogue…';
+          lastSearchTs = 0;
+          renderFavoritesBar(collectionAllFavs.length ? collectionAllFavs : []);
+          loadFavoritesFromApi();
+        }
+      }
       modeLib.addEventListener('click', ()=>setMode('lib'));
       modeCat.addEventListener('click', ()=>setMode('cat'));
       catBack.addEventListener('click', ()=>{ const p=catHist.pop(); if(!p) return; catCv=p.v; catList.innerHTML=p.h; catBack.style.display=catHist.length?'block':'none'; });
