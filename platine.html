@@ -1167,7 +1167,7 @@
           };
           for (const f of mapped) {
             if (isJunk(f)) continue;
-            const k = (f.title || '').toLowerCase() + '::' + (f.artist || '').toLowerCase();
+            const k = f.youtubeId ? ('yt::' + f.youtubeId) : ((f.title || '').toLowerCase() + '::' + (f.artist || '').toLowerCase());
             const prev = byKey.get(k);
             if (!prev || score(f) > score(prev) || (score(f) === score(prev) && (f.savedAt || 0) > (prev.savedAt || 0))) byKey.set(k, f);
           }
