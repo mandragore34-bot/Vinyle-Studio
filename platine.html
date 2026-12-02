@@ -1023,6 +1023,7 @@
 
       // Animation
       let rafId = null;
+      let lastRenderTs = 0;
       function tick(ts) {
         if (!state.playing) { rafId = null; return; }
         if (!state.lastTs) state.lastTs = ts;
@@ -1030,7 +1031,10 @@
         state.lastTs = ts;
         const degPerSec = state.speed * 360 / 60;
         state.angle = (state.angle + degPerSec * dt) % 360;
-        platter.style.transform = 'rotate(' + state.angle.toFixed(2) + 'deg)';
+        if (ts - lastRenderTs > 33) {
+          platter.style.transform = 'rotate(' + state.angle.toFixed(1) + 'deg)';
+          lastRenderTs = ts;
+        }
         rafId = requestAnimationFrame(tick);
       }
       function startTick() { if (!rafId) { state.lastTs = 0; rafId = requestAnimationFrame(tick); } }
