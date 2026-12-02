@@ -1011,7 +1011,7 @@
         collectionBubble.setAttribute('aria-expanded', open ? 'true' : 'false');
         collectionPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
       }
-      collectionBubble.addEventListener('click', () => setCollectionOpen(!collectionPanel.classList.contains('open')));
+      collectionBubble.addEventListener('click', () => { const opening = !collectionPanel.classList.contains('open'); setCollectionOpen(opening); if (opening) loadFavoritesFromApi(); });
       if (fbClose) fbClose.addEventListener('click', () => setCollectionOpen(false));
 
       function isBadCover(url) {
