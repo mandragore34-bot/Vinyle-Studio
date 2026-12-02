@@ -1187,7 +1187,9 @@
           const score = f => (f.audioUrl ? 4 : 0) + (f.youtubeId ? 2 : 0) + (!isBadCover(f.cover) ? 1 : 0);
           const isJunk = f => {
             const t = (f.title || '').trim(), a = (f.artist || '').trim();
-            if (/^(popular tracks|tracks|accueil|home)$/i.test(t)) return true;
+            if (!t) return true;
+            if (/^(\d{1,2}:)?\d{1,2}:\d{2}$/.test(t)) return true;
+            if (/^(popular tracks|tracks|accueil|home|mix|regarder|watch|now playing)$/i.test(t)) return true;
             if (/^2pac$/i.test(t) && /^california love$/i.test(a)) return true;
             return false;
           };
