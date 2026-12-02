@@ -833,55 +833,78 @@
 
       /* ---- Crackle ---- */
       const crackle = (() => {
-        let ctx = null, master = null, noise = null, timer = null, enabled = false;
+        let ctx = null, master = null, noise = null, rumble = null, timer = null, enabled = false;
         function ensure() {
           if (!ctx) {
             const AC = window.AudioContext || window.webkitAudioContext;
             ctx = new AC();
             master = ctx.createGain();
-            master.gain.value = 0.12;
+            master.gain.value = 0.18;
             master.connect(ctx.destination);
           }
           if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         }
-        function startNoise() {
-          ensure(); stopNoise();
-          const size = 2 * ctx.sampleRate;
+        function mkNoiseBuf(seconds, amp) {
+          const size = Math.max(1, Math.floor(seconds * ctx.sampleRate));
           const buf = ctx.createBuffer(1, size, ctx.sampleRate);
           const d = buf.getChannelData(0);
-          for (let i = 0; i < size; i++) d[i] = Math.random() * 2 - 1;
+          for (let i = 0; i < size; i++) d[i] = (Math.random() * 2 - 1) * amp;
+          return buf;
+        }
+        function startNoise() {
+          ensure(); stopNoise();
+          // soft vinyl hiss
           noise = ctx.createBufferSource();
-          noise.buffer = buf; noise.loop = true;
-          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1000;
-          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000;
-          const g = ctx.createGain(); g.gain.value = 0.35;
+          noise.buffer = mkNoiseBuf(2, 1); noise.loop = true;
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+          const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
+          const g = ctx.createGain(); g.gain.value = 0.018;
           noise.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
           noise.start();
+          // low rumble
+          rumble = ctx.createBufferSource();
+          rumble.buffer = mkNoiseBuf(2, 1); rumble.loop = true;
+          const rhp = ctx.createBiquadFilter(); rhp.type = 'highpass'; rhp.frequency.value = 25;
+          const rlp = ctx.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 160;
+          const rg = ctx.createGain(); rg.gain.value = 0.025;
+          rumble.connect(rhp); rhp.connect(rlp); rlp.connect(rg); rg.connect(master);
+          rumble.start();
         }
-        function stopNoise() { if (noise) { try { noise.stop(); } catch(_){} try{noise.disconnect();}catch(_){} noise = null; } }
+        function stopNoise() {
+          if (noise) { try { noise.stop(); } catch(_){} try{noise.disconnect();}catch(_){} noise = null; }
+          if (rumble) { try { rumble.stop(); } catch(_){} try{rumble.disconnect();}catch(_){} rumble = null; }
+        }
+        function pop(t, intensity) {
+          const dur = 0.002 + Math.random() * 0.018 * intensity;
+          const src = ctx.createBufferSource();
+          src.buffer = mkNoiseBuf(0.05, 1);
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass'; bp.frequency.value = 1200 + Math.random() * 5200; bp.Q.value = 0.7 + Math.random() * 1.8;
+          const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
+          const g = ctx.createGain();
+          const peak = (0.03 + Math.random() * 0.12) * intensity;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(peak, t + 0.001);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(master);
+          src.start(t); src.stop(t + dur + 0.02);
+        }
         function schedule() {
           if (!enabled) return;
           timer = setTimeout(() => {
             if (!enabled || !ctx) return;
             const now = ctx.currentTime;
-            const count = 1 + Math.floor(Math.random() * 3);
-            for (let i = 0; i < count; i++) {
-              const t = now + Math.random() * 0.025;
-              const dur = 0.003 + Math.random() * 0.012;
-              const osc = ctx.createOscillator();
-              const g = ctx.createGain();
-              const bp = ctx.createBiquadFilter();
-              osc.type = 'square';
-              osc.frequency.value = 1200 + Math.random() * 4500;
-              bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 4500; bp.Q.value = 0.8;
-              g.gain.setValueAtTime(0.0001, t);
-              g.gain.exponentialRampToValueAtTime(0.25 + Math.random() * 0.35, t + 0.001);
-              g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-              osc.connect(bp); bp.connect(g); g.connect(master);
-              osc.start(t); osc.stop(t + dur + 0.02);
+            const bursts = Math.random() < 0.12 ? 2 + Math.floor(Math.random() * 4) : 1;
+            for (let b = 0; b < bursts; b++) {
+              const count = 1 + Math.floor(Math.random() * 3);
+              for (let i = 0; i < count; i++) {
+                const t = now + b * 0.03 + Math.random() * 0.05;
+                const intensity = Math.random() < 0.08 ? 1.8 : (0.5 + Math.random() * 1.0);
+                pop(t, intensity);
+              }
             }
             schedule();
-          }, 40 + Math.random() * 420);
+          }, 60 + Math.random() * 520);
         }
         return {
           enable() { enabled = true; ensure(); startNoise(); schedule(); },
