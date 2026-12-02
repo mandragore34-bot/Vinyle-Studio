@@ -469,6 +469,24 @@
         if (svgSpeed) svgSpeed.onclick = () => setSpeed(state.speed === 33 ? 45 : 33);
         if (bPrev) bPrev.onclick = () => { if (state.sourceType === 'youtube' && ytPlayer && ytReady) { try { ytPlayer.seekTo(Math.max(0, (ytPlayer.getCurrentTime()||0)-15), true); } catch(_){} } else { audio.currentTime = Math.max(0, (audio.currentTime||0)-15); } };
         if (bNext) bNext.onclick = () => { if (state.sourceType === 'youtube' && ytPlayer && ytReady) { try { ytPlayer.seekTo((ytPlayer.getCurrentTime()||0)+15, true); } catch(_){} } else { if (isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, (audio.currentTime||0)+15); } };
+        // Wire SVG volume slider for white deck
+        const vknob = document.getElementById('vknob');
+        const vhit = document.getElementById('vhit');
+        if (vknob && vhit) {
+          const svg = vhit.ownerSVGElement;
+          const setVol = (y) => {
+            y = Math.min(398, Math.max(248, y));
+            vknob.setAttribute('transform', 'translate(0 ' + y + ')');
+            const volVal = 1 - (y - 248) / (398 - 248);
+            volume.value = String(Math.max(0, Math.min(1, volVal)));
+            volume.dispatchEvent(new Event('input'));
+          };
+          vhit.onpointerdown = (e) => { vhit.setPointerCapture(e.pointerId); const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const pt = p.matrixTransform(svg.getScreenCTM().inverse()); setVol(pt.y); };
+          vhit.onpointermove = (e) => { if (!vhit.hasPointerCapture || !vhit.hasPointerCapture(e.pointerId)) return; const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const pt = p.matrixTransform(svg.getScreenCTM().inverse()); setVol(pt.y); };
+          vhit.onpointerup = () => {};
+          const initY = 248 + (1 - (parseFloat(volume.value) || 0)) * (398 - 248);
+          vknob.setAttribute('transform', 'translate(0 ' + initY + ')');
+        }
       }
 
       function deckSvgBlack() {
@@ -531,6 +549,7 @@
                 <radialGradient id="knob" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff2c4"/><stop offset=".5" stop-color="#d4b25e"/><stop offset="1" stop-color="#8a6a22"/></radialGradient>
                 <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="2" dy="5" stdDeviation="4" flood-opacity=".45"/></filter>
                 <clipPath id="discClip"><circle cx="150" cy="270" r="228"/></clipPath>
+                <clipPath id="lc"><circle cx="150" cy="270" r="92"/></clipPath>
               </defs>
               <circle cx="150" cy="270" r="244" fill="#c9a85c" filter="url(#sh)"/>
               <circle cx="150" cy="270" r="238" fill="#111"/>
@@ -539,7 +558,17 @@
                 <g id="platterArt"><image id="platterArtImage" href="" x="-78" y="42" width="456" height="456" clip-path="url(#discClip)" preserveAspectRatio="xMidYMid slice" style="display:none; opacity:0.92" /></g>
                 <circle cx="150" cy="270" r="228" fill="url(#grooves)"/>
                 <circle cx="150" cy="270" r="150" fill="none" stroke="#ffffff55" stroke-width="2"/>
-                <g id="labelDisc" opacity="0.95"><circle cx="150" cy="270" r="34" fill="#cdbf94" stroke="#0003"/><text x="150" y="274" text-anchor="middle" font-size="8" font-family="Arial" fill="#4a4026" font-weight="700">FSOUND</text></g>
+                <circle cx="150" cy="270" r="92" fill="#cdbf94"/>
+                <g clip-path="url(#lc)" id="labelDisc">
+                  <rect x="58" y="178" width="184" height="184" fill="#d4c79d"/>
+                  <path d="M70 250q25-30 55-20q-10 20-30 30z" fill="#fff" opacity=".8"/>
+                  <text x="150" y="330" text-anchor="middle" font-size="30" fill="#f4eed8" font-family="Georgia,serif" font-weight="700" letter-spacing="2">1989</text>
+                  <text x="200" y="255" text-anchor="middle" font-size="6.5" fill="#4a4026" font-family="monospace">1. Piste une</text>
+                  <text x="200" y="264" text-anchor="middle" font-size="6.5" fill="#4a4026" font-family="monospace">2. Piste deux</text>
+                  <text x="200" y="273" text-anchor="middle" font-size="6.5" fill="#4a4026" font-family="monospace">3. Piste trois</text>
+                  <text x="200" y="282" text-anchor="middle" font-size="6.5" fill="#4a4026" font-family="monospace">4. Piste quatre</text>
+                </g>
+                <circle cx="150" cy="270" r="92" fill="none" stroke="#0003"/>
                 <circle cx="150" cy="270" r="7" fill="#999" stroke="#0005"/>
               </g>
               <circle cx="400" cy="110" r="84" fill="#e6e0d2" filter="url(#sh)"/>
@@ -554,13 +583,16 @@
                 <g transform="translate(400 392) rotate(-14)"><path d="M-15 -22h32l9 78h-50z" fill="#f7f5f0" stroke="#0005"/><rect x="-8" y="56" width="16" height="16" fill="#b9974a"/></g>
                 <circle cx="400" cy="110" r="15" fill="url(#knob)" stroke="#0006"/>
               </g>
-              <g class="g" id="svgPower"><circle cx="404" cy="340" r="18" fill="url(#knob)" stroke="#8a6a22"/><text x="404" y="370" text-anchor="middle" font-size="9" fill="#5c4518" font-family="sans-serif">POWER</text></g>
-              <g class="g" id="svgSpeed"><circle cx="404" cy="420" r="14" fill="url(#knob)" stroke="#8a6a22"/><text x="404" y="445" text-anchor="middle" font-size="8" fill="#5c4518" font-family="sans-serif">33/45</text></g>
+              <text x="490" y="236" text-anchor="middle" font-size="7" fill="#b8ae98" font-family="sans-serif" letter-spacing="1">VOLUME</text>
+              <rect x="488" y="248" width="4" height="150" rx="2" fill="#cfc8b6"/>
+              <g stroke="#cfc8b6"><line x1="478" x2="484" y1="252" y2="252"/><line x1="478" x2="484" y1="280" y2="280"/><line x1="478" x2="484" y1="308" y2="308"/><line x1="478" x2="484" y1="336" y2="336"/><line x1="478" x2="484" y1="364" y2="364"/><line x1="478" x2="484" y1="392" y2="392"/></g>
+              <g id="vknob"><rect x="478" y="-9" width="24" height="18" rx="3" fill="url(#knob)" stroke="#8a6a22"/><rect x="481" y="-1" width="18" height="2" fill="#6b5218"/></g>
+              <rect id="vhit" x="466" y="236" width="48" height="176" fill="transparent" style="cursor:ns-resize;touch-action:none"/>
               <circle id="l33" class="led" cx="384" cy="405" r="2.5" fill="#f44"/>
               <circle id="l45" class="led" cx="424" cy="405" r="2.5" fill="#caa"/>
               <circle id="powerLed" class="led" cx="404" cy="355" r="3.5" fill="#773333"/>
-              <line id="pm" x1="404" y1="340" x2="404" y2="328" stroke="#6b5218" stroke-width="2" stroke-linecap="round"/>
-              <line id="sm" x1="404" y1="420" x2="404" y2="410" stroke="#6b5218" stroke-width="2" stroke-linecap="round"/>
+              <line id="pm" x1="404" y1="340" x2="404" y2="328" stroke="#6b5218" stroke-width="2" stroke-linecap="round" opacity="0"/>
+              <line id="sm" x1="404" y1="420" x2="404" y2="410" stroke="#6b5218" stroke-width="2" stroke-linecap="round" opacity="0"/>
               <g class="g" id="bPrev"><circle cx="352" cy="494" r="22" fill="url(#btn)" stroke="#a07f3a"/><path d="M360 485v18l-12-9zM348 485v18l-12-9z" fill="#5c4518"/></g>
               <g class="g" id="bPlay"><circle cx="410" cy="494" r="22" fill="url(#btn)" stroke="#a07f3a"/><path id="pi" d="M403 484l16 10-16 10z" fill="#5c4518"/></g>
               <g class="g" id="bNext"><circle cx="468" cy="494" r="22" fill="url(#btn)" stroke="#a07f3a"/><path d="M460 485v18l12-9zM472 485v18l12-9z" fill="#5c4518"/></g>
