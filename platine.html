@@ -414,6 +414,10 @@
       </div>
     </div>
     <a class="fb-add" href="https://fsound.lol/" target="_blank" rel="noopener noreferrer">+ Ajouter un disque depuis fsound.lol</a>
+    <div class="row" style="gap:8px;margin-bottom:10px;">
+      <input id="catalogSearch" type="search" placeholder="Chercher dans le catalogue (artiste, titre, album)…" style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />
+      <button class="fb-btn" id="catalogSearchBtn" type="button">Chercher</button>
+    </div>
     <div class="crate-wrap" id="crateWrap">
       <div class="crate-label" id="crateLabel">Ma collection</div>
       <div class="crate-bin"><div class="crate-rows" id="crateRows"></div></div>
@@ -1146,6 +1150,33 @@
         }
       }
 
+      async function searchDowntifySongs(q) {
+        const base = getDowntifyUrl();
+        if (!base) { fbStatus.textContent = 'Configure l’URL Downtify pour chercher.'; return; }
+        if (!q || q.trim().length < 2) { fbStatus.textContent = 'Tape au moins 2 caractères.'; return; }
+        fbStatus.textContent = 'Recherche…';
+        try {
+          const res = await downtifyFetch('/api/songs/search?query=' + encodeURIComponent(q.trim()));
+          const list = Array.isArray(res) ? res : [];
+          const favs = list.slice(0, 50).map((s, i) => ({
+            id: 'search-' + (s.song_id || i),
+            title: String(s.name || 'Titre inconnu'),
+            artist: (Array.isArray(s.artists) ? s.artists.join(', ') : (s.artist || s.artists || 'Artiste inconnu')),
+            cover: String(s.cover_url || ''),
+            vinylColor: '#1a1a1a', speed: 33, savedAt: Date.now(),
+            audioUrl: '', youtubeId: String(s.song_id || ''),
+            downtify: true, downtifySearch: true, coverFile: '',
+            trackCount: 1
+          }));
+          renderFavoritesBar(favs);
+          fbStatus.textContent = favs.length + ' résultat(s) — ' + q;
+        } catch (e) {
+          console.error(e);
+          fbStatus.textContent = 'Recherche: ' + (e && e.message ? e.message : e);
+          renderFavoritesBar([]);
+        }
+      }
+
       async function loadFromDowntify(base) {
         fbStatus.textContent = 'Chargement Downtify…';
         try {
@@ -1337,7 +1368,7 @@
           applyVinylColor(fav.vinylColor || '#1a1a1a');
           setSpeed(fav.speed || 33);
           setCover(fav.cover || '');
-          if (fav.downtify) {
+          if (fav.downtify && !fav.downtifySearch) {
             const base = getDowntifyUrl();
             const tracks = await downtifyFetch('/tracks?album=' + encodeURIComponent(fav.title) + '&artist=' + encodeURIComponent(fav.artist));
             const list = Array.isArray(tracks) ? tracks : [];
@@ -1381,14 +1412,16 @@
           if (fav.youtubeId) {
             state.sourceType = 'youtube';
             audio.pause(); audio.removeAttribute('src'); audio.load();
-            setTrackMeta(fav.title, fav.artist, 'Source: FSound.lol');
+            const srcLabel = fav.downtifySearch ? 'Source: Catalogue (Downtify)' : 'Source: FSound.lol';
+            setTrackMeta(fav.title, fav.artist, srcLabel);
             playYouTube(fav.youtubeId);
-            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori') + ' [FSound.lol]';
+            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori');
             return;
           }
           stopYouTube();
-          setTrackMeta(fav.title, fav.artist, 'Source: FSound.lol (non liée)');
-          fbStatus.textContent = 'Aucune source FSound liée — relancez ce titre sur fsound.lol puis re-likez-le.';
+          const noSrc = fav.downtifySearch ? 'Source catalogue indisponible' : 'Source: FSound.lol (non liée)';
+          setTrackMeta(fav.title, fav.artist, noSrc);
+          fbStatus.textContent = fav.downtifySearch ? 'Source indisponible pour ce titre.' : 'Aucune source FSound liée — relancez ce titre sur fsound.lol puis re-likez-le.';
         } catch (e) {
           console.error(e);
           fbStatus.textContent = 'Erreur: ' + (e && e.message ? e.message : e);
@@ -1427,6 +1460,10 @@
         } catch (e) { downtifyStatus.textContent = 'Login: ' + (e && e.message ? e.message : e); }
         downtifyLoginBtn.disabled = false; downtifyLoginBtn.textContent = 'Login';
       });
+      const catalogSearchInput = document.getElementById('catalogSearch');
+      const catalogSearchBtn = document.getElementById('catalogSearchBtn');
+      if (catalogSearchBtn) catalogSearchBtn.addEventListener('click', () => searchDowntifySongs(catalogSearchInput ? catalogSearchInput.value : ''));
+      if (catalogSearchInput) catalogSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchDowntifySongs(catalogSearchInput.value); } });
       crateRows.addEventListener('click', function(e){
         var b = e.target.closest('button'); if (!b) return;
         if (b.dataset.i !== undefined) crateSel = +b.dataset.i;
