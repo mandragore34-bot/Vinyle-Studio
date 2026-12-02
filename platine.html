@@ -1162,10 +1162,11 @@
         }
       }
 
+      let lastSearchTs = 0;
       async function searchDowntifySongs(q) {
         const base = getDowntifyUrl();
         if (!base) { fbStatus.textContent = 'Configure l’URL Downtify pour chercher.'; return; }
-        if (!q || q.trim().length < 2) { fbStatus.textContent = 'Tape au moins 2 caractères.'; return; }
+        if (!q || q.trim().length < 2) { lastSearchTs = 0; fbStatus.textContent = 'Tape au moins 2 caractères.'; loadFavoritesFromApi(); return; }
         fbStatus.textContent = 'Recherche…';
         try {
           const res = await downtifyFetch('/api/songs/search?query=' + encodeURIComponent(q.trim()));
@@ -1182,6 +1183,7 @@
           }));
           renderFavoritesBar(favs);
           fbStatus.textContent = favs.length + ' résultat(s) — ' + q;
+          lastSearchTs = Date.now();
         } catch (e) {
           console.error(e);
           fbStatus.textContent = 'Recherche: ' + (e && e.message ? e.message : e);
@@ -1442,7 +1444,7 @@
         }
       }
 
-      fbRefresh.addEventListener('click', loadFavoritesFromApi);
+      fbRefresh.addEventListener('click', () => { lastSearchTs = 0; loadFavoritesFromApi(true); });
       const downtifyUrlInput = document.getElementById('downtifyUrl');
       const downtifySaveBtn = document.getElementById('downtifySave');
       const downtifyStatus = document.getElementById('downtifyStatus');
@@ -1531,7 +1533,7 @@
         }
         catStatus.textContent = 'Aucune source complète trouvée pour ' + title + '.';
       }
-      function setMode(m){ catMode=m; modeLib.classList.toggle('on', m==='lib'); modeCat.classList.toggle('on', m==='cat'); crateWrap.style.display = m==='lib' ? '' : 'none'; catView.style.display = m==='cat' ? '' : 'none'; catalogSearchRow.style.display = 'flex'; const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none'; if (m==='cat' && (!catLoaded || !catList.querySelector('button.r'))) { catLoaded=true; chartC(); } if (m==='cat') { catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)'; } else { catalogSearchInput.placeholder='Chercher dans le catalogue (artiste, titre, album)…'; loadFavoritesFromApi(); } }
+      function setMode(m){ catMode=m; modeLib.classList.toggle('on', m==='lib'); modeCat.classList.toggle('on', m==='cat'); crateWrap.style.display = m==='lib' ? '' : 'none'; catView.style.display = m==='cat' ? '' : 'none'; catalogSearchRow.style.display = 'flex'; const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none'; if (m==='cat' && (!catLoaded || !catList.querySelector('button.r'))) { catLoaded=true; chartC(); } if (m==='cat') { catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)'; } else { catalogSearchInput.placeholder='Chercher dans le catalogue (artiste, titre, album)…'; lastSearchTs = 0; loadFavoritesFromApi(); } }
       modeLib.addEventListener('click', ()=>setMode('lib'));
       modeCat.addEventListener('click', ()=>setMode('cat'));
       catBack.addEventListener('click', ()=>{ const p=catHist.pop(); if(!p) return; catCv=p.v; catList.innerHTML=p.h; catBack.style.display=catHist.length?'block':'none'; });
@@ -1627,8 +1629,10 @@
       // Load favorites from local API
       let favsLoading = false;
       const _loadFavoritesFromApiOrig = loadFavoritesFromApi;
-      loadFavoritesFromApi = async function() {
+      loadFavoritesFromApi = async function(force) {
         if (favsLoading) return;
+        const forceFlag = force === true;
+        if (!forceFlag && lastSearchTs && Date.now() - lastSearchTs < 60000) return;
         favsLoading = true;
         try { return await _loadFavoritesFromApiOrig.apply(this, arguments); }
         finally { favsLoading = false; }
