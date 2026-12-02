@@ -624,14 +624,23 @@
           if (fav.speed) setSpeed(fav.speed);
           const cover = fav.cover || track.artwork || '';
           setCover(cover);
-          setTrackMeta(fav.title || track.title, fav.artist || track.artist, 'Source: ' + (track.source || 'favori') + (track.preview ? ' (aperçu)' : ''));
-          if (track.preview) {
+          const ytId = track.youtubeId || fav.youtubeId || '';
+          if (ytId) {
+            state.sourceType = 'youtube';
+            setTrackMeta(fav.title || track.title, fav.artist || track.artist, 'Source: FSound.lol');
+            playYouTube(ytId);
+            setStatus('Lecture: ' + (fav.title || track.title || 'favori'));
+          } else if (track.preview) {
+            state.sourceType = 'audio';
+            stopYouTube();
+            setTrackMeta(fav.title || track.title, fav.artist || track.artist, 'Source: ' + (track.source || 'favori'));
             audio.src = track.preview;
             audio.playbackRate = state.speed === 45 ? 1.15 : 1.0;
             setStatus('Chargement du favori…');
             play().catch(() => {});
           } else {
-            setStatus('Favori appliqué, mais aucun aperçu audio trouvé.');
+            setTrackMeta(fav.title || track.title, fav.artist || track.artist, 'Source: FSound.lol (non liée)');
+            setStatus('Favori appliqué, mais aucune source FSound liée.');
           }
         }
 
@@ -650,16 +659,21 @@
       const fbRefresh = document.getElementById('fbRefresh');
 
       function mapSupabaseFavorite(row) {
+        const youtubeId = String(row.youtube_id || row.youtubeId || '');
+        let cover = String(row.cover || '');
+        if ((!cover || /gravatar\.com/i.test(cover) || /\/avatar/i.test(cover)) && youtubeId) {
+          cover = 'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg';
+        }
         return {
           id: String(row.id || ''),
           title: String(row.title || ''),
           artist: String(row.artist || ''),
-          cover: String(row.cover || ''),
+          cover: cover,
           vinylColor: String(row.vinyl_color || row.vinylColor || '#1a1a1a'),
           speed: Number(row.speed) === 45 ? 45 : 33,
           savedAt: row.saved_at ? Date.parse(row.saved_at) : (row.savedAt || Date.now()),
           audioUrl: String(row.audio_url || row.audioUrl || ''),
-          youtubeId: String(row.youtube_id || row.youtubeId || '')
+          youtubeId: youtubeId
         };
       }
 
@@ -673,7 +687,24 @@
           let rows = [];
           try { rows = JSON.parse(text); } catch (_) { rows = []; }
           if (!res.ok) throw new Error((rows && rows.message) || ('HTTP ' + res.status));
-          const favs = Array.isArray(rows) ? rows.map(mapSupabaseFavorite) : [];
+          const mapped = Array.isArray(rows) ? rows.map(mapSupabaseFavorite) : [];
+          // Hide duplicates by title+artist, keeping the richest row (audio > youtube > cover).
+          const byKey = new Map();
+          const score = f => (f.audioUrl ? 4 : 0) + (f.youtubeId ? 2 : 0) + (f.cover && !/gravatar\.com/i.test(f.cover) ? 1 : 0);
+          const isJunk = f => {
+            const t = (f.title || '').trim(), a = (f.artist || '').trim();
+            if (/^(popular tracks|tracks|accueil|home)$/i.test(t)) return true;
+            if (!a || /^(original version|version|original)$/i.test(a)) return true;
+            if (/^2pac$/i.test(t) && /^california love$/i.test(a)) return true;
+            return false;
+          };
+          for (const f of mapped) {
+            if (isJunk(f)) continue;
+            const k = (f.title || '').toLowerCase() + '::' + (f.artist || '').toLowerCase();
+            const prev = byKey.get(k);
+            if (!prev || score(f) > score(prev) || (score(f) === score(prev) && (f.savedAt || 0) > (prev.savedAt || 0))) byKey.set(k, f);
+          }
+          const favs = Array.from(byKey.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
           renderFavoritesBar(favs);
           fbStatus.textContent = favs.length + ' favori(s)';
           return favs;
@@ -770,60 +801,6 @@
         });
       }
 
-      function normText(s) {
-        return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
-      }
-      function scoreTrack(candidate, query) {
-        const nq = normText(query);
-        const nt = normText((candidate.title || '') + ' ' + (candidate.artist || ''));
-        let score = 0;
-        if (nt === nq) score += 100;
-        if (nt.includes(nq) || nq.includes(nt)) score += 40;
-        nq.split(' ').filter(Boolean).forEach(t => { if (nt.includes(t)) score += 5; });
-        return score;
-      }
-      function pickBestTrack(candidates, query) {
-        let best = null, bestScore = -1;
-        for (const c of candidates) {
-          const s = scoreTrack(c, query);
-          if (s > bestScore) { bestScore = s; best = c; }
-        }
-        return best;
-      }
-
-      async function searchTrackClient(title, artist) {
-        const query = [title, artist].filter(Boolean).join(' ').trim();
-        const errors = [];
-        // Audius first (often full track stream)
-        try {
-          const hostRes = await fetch('https://api.audius.co');
-          if (hostRes.ok) {
-            const hostData = await hostRes.json();
-            const host = (hostData.data || [])[0];
-            if (host) {
-              const res = await fetch(host + '/v1/tracks/search?app_name=VinylFSound&limit=8&query=' + encodeURIComponent(query));
-              if (res.ok) {
-                const data = await res.json();
-                const candidates = (data.data || []).filter(x => x.id).map(r => ({ title: r.title || title, artist: (r.user && r.user.name) || artist, preview: host + '/v1/tracks/' + r.id + '/stream?app_name=VinylFSound', artwork: (r.artwork && (r.artwork['480x480'] || r.artwork['150x150'])) || '', source: 'audius' }));
-                const best = pickBestTrack(candidates, query);
-                if (best) return best;
-              }
-            }
-          }
-        } catch (e) { errors.push('audius'); }
-        // iTunes fallback (30s preview)
-        try {
-          const res = await fetch('https://itunes.apple.com/search?media=music&limit=8&term=' + encodeURIComponent(query));
-          if (res.ok) {
-            const data = await res.json();
-            const candidates = (data.results || []).filter(x => x.previewUrl).map(r => ({ title: r.trackName || title, artist: r.artistName || artist, preview: r.previewUrl, artwork: (r.artworkUrl100 || '').replace('100x100bb','600x600bb'), source: 'itunes', isPreview: true }));
-            const best = pickBestTrack(candidates, query);
-            if (best) return best;
-          }
-        } catch (e) { errors.push('itunes'); }
-        throw new Error('Aucune source audio trouvée (' + (errors.join(', ') || 'aucun résultat') + ')');
-      }
-
       // --- YouTube IFrame support ---
       let ytApiReady = false, ytApiLoading = false, ytPlayer = null, ytReady = false, ytPendingVideo = null, ytPoll = null;
       function loadYouTubeApi() {
@@ -891,39 +868,28 @@
           applyVinylColor(fav.vinylColor || '#1a1a1a');
           setSpeed(fav.speed || 33);
           setCover(fav.cover || '');
-          if (fav.youtubeId) {
-            state.sourceType = 'youtube';
-            audio.pause(); audio.removeAttribute('src'); audio.load();
-            setTrackMeta(fav.title, fav.artist, 'Source: YouTube');
-            playYouTube(fav.youtubeId);
-            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori') + ' [YouTube]';
-            return;
-          }
-          stopYouTube();
-          state.sourceType = 'audio';
           if (fav.audioUrl) {
-            setTrackMeta(fav.title, fav.artist, 'Source: fichier original');
+            state.sourceType = 'audio';
+            stopYouTube();
+            setTrackMeta(fav.title, fav.artist, 'Source: FSound.lol (fichier lié)');
             audio.src = fav.audioUrl;
             audio.playbackRate = (fav.speed === 45 ? 1.15 : 1.0);
             await play();
             fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori');
             return;
           }
-          fbStatus.textContent = 'Recherche audio…';
-          const result = await searchTrackClient(fav.title, fav.artist);
-          state.sourceType = 'audio';
-          stopYouTube();
-          setCover(fav.cover || result.artwork || '');
-          const srcLabel = 'Source: ' + (result.source || 'recherche') + (result.isPreview ? ' (aperçu 30s)' : '');
-          setTrackMeta(fav.title || result.title, fav.artist || result.artist, srcLabel);
-          if (result.preview) {
-            audio.src = result.preview;
-            audio.playbackRate = (fav.speed === 45 ? 1.15 : 1.0);
-            await play();
-            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori') + (result.isPreview ? ' [aperçu 30s]' : '');
-          } else {
-            fbStatus.textContent = 'Aperçu audio indisponible';
+          if (fav.youtubeId) {
+            state.sourceType = 'youtube';
+            audio.pause(); audio.removeAttribute('src'); audio.load();
+            setTrackMeta(fav.title, fav.artist, 'Source: FSound.lol');
+            playYouTube(fav.youtubeId);
+            fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori') + ' [FSound.lol]';
+            return;
           }
+          // No external previews: a favorite must be linked to a FSound.lol track.
+          stopYouTube();
+          setTrackMeta(fav.title, fav.artist, 'Source: FSound.lol (non liée)');
+          fbStatus.textContent = 'Aucune source FSound liée — relancez ce titre sur fsound.lol puis re-likez-le.';
         } catch (e) {
           console.error(e);
           fbStatus.textContent = 'Erreur: ' + (e && e.message ? e.message : e);
@@ -993,7 +959,11 @@
       setInterval(loadFavoritesFromApi, 5000);
 
       // Expose for debugging
-      window.__vinylStudio = { setSpeed, applyVinylColor, setCrackle, play, pause, audio, state };
+      window.__vinylStudio = {
+        setSpeed, applyVinylColor, setCrackle, play, pause, audio, state,
+        getYtPlayer: () => ytPlayer,
+        getYtState: () => { try { return ytPlayer && ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : null; } catch (_) { return null; } }
+      };
     })();
   </script>
 </body>
