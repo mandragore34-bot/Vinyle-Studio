@@ -155,6 +155,16 @@
     .crate-actions{display:flex;gap:8px;justify-content:center;margin:12px auto 0;width:84%}
     .crate-actions .btn{font-size:12px;padding:8px 12px}
     @media (max-width:640px){ .favorites-bar{right:12px;bottom:76px;width:min(520px,calc(100vw - 24px))} .collection-bubble{right:12px;bottom:12px} }
+    .seg{display:flex;gap:6px;margin:0 0 10px}
+    .seg button{flex:1;background:#ffffff14;color:#f1ead8;border:1px solid #fff3;border-radius:999px;padding:8px 6px;font:inherit;font-size:12px;cursor:pointer}
+    .seg button.on{background:#e9dfc2;color:#2a2a3a;border-color:#e9dfc2;font-weight:700}
+    #catView{margin:0 0 10px;max-height:52vh;overflow:auto}
+    #catList h3{margin:0;padding:10px 0 4px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.6}
+    #catList button.r{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #fff1;color:#f1ead8;padding:8px 4px;cursor:pointer;font:inherit}
+    #catList img,#catList .ph{width:44px;height:44px;object-fit:cover;border-radius:4px;flex:none;background:#333}
+    #catList .x{flex:1;min-width:0} #catList .x b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #catList .x i{font-size:11px;opacity:.65;font-style:normal}
+    #catList .hd{display:flex;gap:12px;padding:8px 0;align-items:center;color:#f1ead8} #catList .hd img{width:64px;height:64px;border-radius:4px}
+    #catList p{margin:0;padding:10px 0;font-size:12px;opacity:.7}
   </style>
 </head>
 <body>
@@ -414,10 +424,12 @@
       </div>
     </div>
     <a class="fb-add" href="https://fsound.lol/" target="_blank" rel="noopener noreferrer">+ Ajouter un disque depuis fsound.lol</a>
-    <div class="row" style="gap:8px;margin-bottom:10px;">
-      <input id="catalogSearch" type="search" placeholder="Chercher dans le catalogue (artiste, titre, album)…" style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />
+    <div class="seg" id="modeSeg"><button id="modeLib" class="on" type="button">Ma collection</button><button id="modeCat" type="button">Catalogue</button></div>
+    <div class="row" id="catalogSearchRow" style="gap:8px;margin-bottom:10px;">
+      <input id="catalogSearch" type="search" placeholder="Chercher artiste, album, titre…" style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />
       <button class="fb-btn" id="catalogSearchBtn" type="button">Chercher</button>
     </div>
+    <div id="catView" style="display:none;"><button id="catBack" class="fb-btn" style="display:none;margin:0 0 8px;" type="button">← Retour</button><div id="catStatus" class="note" style="margin:0 0 8px;"></div><div id="catList"></div></div>
     <div class="crate-wrap" id="crateWrap">
       <div class="crate-label" id="crateLabel">Ma collection</div>
       <div class="crate-bin"><div class="crate-rows" id="crateRows"></div></div>
@@ -1462,8 +1474,37 @@
       });
       const catalogSearchInput = document.getElementById('catalogSearch');
       const catalogSearchBtn = document.getElementById('catalogSearchBtn');
-      if (catalogSearchBtn) catalogSearchBtn.addEventListener('click', () => searchDowntifySongs(catalogSearchInput ? catalogSearchInput.value : ''));
-      if (catalogSearchInput) catalogSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); searchDowntifySongs(catalogSearchInput.value); } });
+      if (catalogSearchInput) catalogSearchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (catMode==='cat') catSearch(catalogSearchInput.value); else searchDowntifySongs(catalogSearchInput.value); } });
+
+      // Catalogue Deezer mode
+      let catMode = 'lib', catHist = [], catCv = {songs:[],albums:[],artists:[]}, catLoaded = false;
+      const catView = document.getElementById('catView');
+      const catList = document.getElementById('catList');
+      const catBack = document.getElementById('catBack');
+      const catStatus = document.getElementById('catStatus');
+      const modeLib = document.getElementById('modeLib');
+      const modeCat = document.getElementById('modeCat');
+      const catalogSearchRow = document.getElementById('catalogSearchRow');
+      function escC(x){return String(x||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]});}
+      function nmC(x){return x.name||x.title||'';}
+      function rowC(x,k,i){ const img=x.cover_url?'<img src="'+escC(x.cover_url)+'" loading="lazy" alt="">':'<span class="ph"></span>'; const sub=k==='song'?(x.artist||'')+(x.album_name?' · '+x.album_name:''):k==='album'?(x.artist||'')+(x.year?' · '+x.year:''):(x.fans?Number(x.fans).toLocaleString('fr-FR')+' fans':''); return '<button class="r" data-k="'+k+'" data-i="'+i+'">'+img+'<span class="x"><b>'+escC(nmC(x))+'</b><i>'+escC(sub)+'</i></span></button>'; }
+      function secC(t,a,k){ return a&&a.length?'<h3>'+t+'</h3>'+a.map(function(x,i){return rowC(x,k,i)}).join(''):''; }
+      function showCat(html,n,push){ if(push&&catList.innerHTML) catHist.push({h:catList.innerHTML,v:catCv}); catCv=n; catList.innerHTML=html; catBack.style.display=catHist.length?'block':'none'; catView.scrollTop=0; }
+      function listsC(d){ const n={songs:d.songs||d.tracks||[],albums:d.albums||[],artists:d.artists||[]}; catHist=[]; showCat(secC('Artistes',n.artists,'artist')+secC('Albums',n.albums,'album')+secC('Titres',n.songs,'song')||'<p>Aucun résultat.</p>',n,false); }
+      function catErr(e){ catList.innerHTML='<p>Catalogue indisponible ('+escC(e&&e.message?e.message:e)+').</p>'; }
+      async function chartC(){ try{ const d = await downtifyFetch('/api/discover/chart?limit=12'); listsC(d||{}); }catch(e){ catErr(e); } }
+      async function catSearch(v){ if(!v||!v.trim()){ chartC(); return; } try{ const d = await downtifyFetch('/api/finder/search?query='+encodeURIComponent(v.trim())+'&limit=12'); listsC(d||{}); }catch(e){ catErr(e); } }
+      function headC(x,sub){ return '<div class="hd">'+(x.cover_url?'<img src="'+escC(x.cover_url)+'" alt="">':'<span class="ph"></span>')+'<div><b>'+escC(nmC(x))+'</b><br><i style="opacity:.65;font-style:normal;font-size:12px">'+escC(sub)+'</i></div></div>'; }
+      async function openArtistC(a){ try{ const id=encodeURIComponent(a.artist_id); const [ar,al]=await Promise.all([downtifyFetch('/api/finder/artist?artist_id='+id), downtifyFetch('/api/finder/artist/albums?artist_id='+id)]); const n={songs:ar.top_songs||[],albums:Array.isArray(al)?al:(al.albums||[]),artists:ar.related||[]}; showCat(headC(ar, ar.fans?Number(ar.fans).toLocaleString('fr-FR')+' fans':'')+secC('Titres populaires',n.songs,'song')+secC('Albums',n.albums,'album')+secC('Artistes similaires',n.artists,'artist'),n,true); }catch(e){ catErr(e); } }
+      async function openAlbumC(a){ try{ const d = await downtifyFetch('/api/finder/album?album_id='+encodeURIComponent(a.album_id)); const n={songs:d.tracks||[],albums:[],artists:[]}; showCat(headC(d,(d.artist||'')+(d.year?' · '+d.year:'')+(d.track_count?' · '+d.track_count+' titres':''))+secC('Pistes',n.songs,'song'),n,true); }catch(e){ catErr(e); } }
+      function playPreviewC(x){ if(!x.preview_url){ catStatus.textContent='Pas d’extrait disponible pour '+nmC(x)+'.'; return; } stopYouTube(); state.sourceType='audio'; audio.src=x.preview_url; setCover(x.cover_url||''); setTrackMeta(nmC(x), x.artist||'', 'Extrait 30s — Catalogue Deezer'); play().catch(()=>{}); catStatus.textContent='Extrait 30s : '+nmC(x)+(x.artist?' — '+x.artist:''); }
+      function setMode(m){ catMode=m; modeLib.classList.toggle('on', m==='lib'); modeCat.classList.toggle('on', m==='cat'); crateWrap.style.display = m==='lib' ? '' : 'none'; catView.style.display = m==='cat' ? '' : 'none'; catalogSearchRow.style.display = 'flex'; const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none'; if (m==='cat' && !catLoaded){ catLoaded=true; chartC(); } if (m==='cat') { catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)'; } else { catalogSearchInput.placeholder='Chercher dans le catalogue (artiste, titre, album)…'; loadFavoritesFromApi(); } }
+      modeLib.addEventListener('click', ()=>setMode('lib'));
+      modeCat.addEventListener('click', ()=>setMode('cat'));
+      catBack.addEventListener('click', ()=>{ const p=catHist.pop(); if(!p) return; catCv=p.v; catList.innerHTML=p.h; catBack.style.display=catHist.length?'block':'none'; });
+      catList.addEventListener('click', function(e){ const b=e.target.closest('button.r'); if(!b) return; const k=b.dataset.k, x=(k==='song'?catCv.songs:k==='album'?catCv.albums:catCv.artists)[+b.dataset.i]; if(!x) return; if(k==='artist') openArtistC(x); else if(k==='album') openAlbumC(x); else playPreviewC(x); });
+      if (catalogSearchBtn) catalogSearchBtn.onclick = () => { if (catMode==='cat') catSearch(catalogSearchInput ? catalogSearchInput.value : ''); else searchDowntifySongs(catalogSearchInput ? catalogSearchInput.value : ''); };
+
       crateRows.addEventListener('click', function(e){
         var b = e.target.closest('button'); if (!b) return;
         if (b.dataset.i !== undefined) crateSel = +b.dataset.i;
