@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0d0d10">
+  <meta name="theme-color" content="#1a1410">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Vinyl Studio">
@@ -13,19 +13,24 @@
   <title>FSound Vinyl Studio - Platine</title>
   <style>
     :root {
-      --bg: #0d0d10;
-      --panel: #17171c;
-      --panel2: #1f1f26;
-      --text: #f5f5f5;
-      --muted: #b8b8c2;
-      --gold: #f0d48a;
-      --gold-soft: rgba(240, 212, 138, 0.15);
-      --border: rgba(255,255,255,0.08);
-      --shadow: 0 20px 60px rgba(0,0,0,0.45);
+      --bg: #1a1410;
+      --panel: #241c17;
+      --panel2: #2e241c;
+      --text: #f5efe6;
+      --muted: #c7b8a6;
+      --gold: #d4a85a;
+      --gold-soft: rgba(212, 168, 90, 0.16);
+      --border: rgba(255, 230, 200, 0.10);
+      --shadow: 0 20px 60px rgba(0,0,0,0.5);
       --vinyl: #1a1a1a;
+      --wood-1: #7a5a45;
+      --wood-2: #5d4232;
+      --wood-3: #3e2b21;
+      --metal: #cfc7be;
+      --led-red: #ff3b30;
     }
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; min-height: 100%; background: radial-gradient(ellipse at top, #1a1a22 0%, #0b0b0e 55%, #070709 100%); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; }
+    html, body { margin: 0; padding: 0; min-height: 100%; background: radial-gradient(ellipse at top, #3b2a21 0%, #1a1410 55%, #110d0a 100%); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; }
     body { padding: 24px 24px 130px; }
     .app { max-width: 1200px; margin: 0 auto; }
     .header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
@@ -41,23 +46,27 @@
     .cover-panel { display: flex; flex-direction: column; gap: 18px; height: 100%; }
     .cover-frame { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 20px; overflow: hidden; background: #111; box-shadow: 0 18px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.06); }
     .cover-frame img, .cover-frame svg { width: 100%; height: 100%; display: block; object-fit: cover; }
-    .cover-glow { position: absolute; inset: auto -20% -30% -20%; height: 60%; background: radial-gradient(circle, rgba(240,212,138,0.22), transparent 65%); pointer-events: none; }
+    .cover-glow { position: absolute; inset: auto -20% -30% -20%; height: 60%; background: radial-gradient(circle, rgba(212,168,90,0.22), transparent 65%); pointer-events: none; }
     .track-meta { padding: 0 2px; }
     .track-title { font-size: clamp(22px, 2.8vw, 32px); font-weight: 700; margin: 0 0 6px; line-height: 1.2; word-break: break-word; }
     .track-artist { margin: 0; font-size: 16px; color: var(--muted); word-break: break-word; }
-    .track-source { margin: 10px 0 0; font-size: 12px; color: rgba(240,212,138,0.85); min-height: 16px; }
+    .track-source { margin: 10px 0 0; font-size: 12px; color: rgba(212,168,90,0.85); min-height: 16px; }
 
     .file-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
     .file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .2s ease; text-align: center; }
-    .file-btn:hover { background: rgba(240,212,138,0.1); border-color: rgba(240,212,138,0.35); color: var(--gold); }
+    .file-btn:hover { background: rgba(212,168,90,0.1); border-color: rgba(212,168,90,0.35); color: var(--gold); }
     .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
     /* Deck side */
     .deck-panel .panel-inner { display: flex; flex-direction: column; gap: 20px; height: 100%; }
-    .turntable { position: relative; width: min(100%, 560px); aspect-ratio: 1 / 0.72; margin: 0 auto; background: linear-gradient(180deg, #303038, #18181d); border-radius: 28px; box-shadow: inset 0 2px 10px rgba(255,255,255,0.04), inset 0 -10px 30px rgba(0,0,0,0.5), 0 20px 40px rgba(0,0,0,0.35); padding: 28px; }
-    .plinth { position: absolute; inset: 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.04); pointer-events: none; }
+    .turntable { position: relative; width: min(100%, 560px); aspect-ratio: 1 / 0.72; margin: 0 auto; background: linear-gradient(180deg, var(--wood-1) 0%, var(--wood-2) 45%, var(--wood-3) 100%); border-radius: 28px; box-shadow: inset 0 2px 12px rgba(255,255,255,0.08), inset 0 -14px 30px rgba(0,0,0,0.45), 0 24px 50px rgba(0,0,0,0.45); padding: 28px; border: 1px solid rgba(255,220,180,0.08); }
+    .turntable::before { content:''; position:absolute; inset:0; border-radius:28px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0, rgba(255,255,255,0.02) 2px, rgba(0,0,0,0.02) 4px, rgba(0,0,0,0.02) 8px); mix-blend-mode: soft-light; opacity: 0.45; pointer-events:none; }
+    .plinth { position: absolute; inset: 14px; border-radius: 22px; border: 1px solid rgba(255,235,210,0.08); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); pointer-events: none; }
+    .power-led { position: absolute; right: 8%; bottom: 10%; width: 10px; height: 10px; border-radius: 50%; background: #3a0f0f; box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 0 0 2px rgba(0,0,0,0.35); z-index: 6; transition: background .25s ease, box-shadow .25s ease; }
+    .power-led.on { background: var(--led-red); box-shadow: 0 0 6px rgba(255,59,48,0.9), 0 0 14px rgba(255,59,48,0.65), inset 0 1px 2px rgba(255,255,255,0.5); }
+    .power-label { position: absolute; right: calc(8% + 16px); bottom: calc(10% - 2px); font-size: 9px; letter-spacing: 1px; color: rgba(245,239,230,0.65); font-weight: 700; z-index: 6; }
     .platter-area { position: absolute; left: 5%; top: 5%; width: 70%; aspect-ratio: 1/1; }
-    .platter { position: absolute; inset: 0; border-radius: 50%; background: var(--vinyl); box-shadow: 0 0 0 8px #111, 0 0 0 10px rgba(255,255,255,0.04), 0 16px 30px rgba(0,0,0,0.55); will-change: transform; }
+    .platter { position: absolute; inset: 0; border-radius: 50%; background: var(--vinyl); box-shadow: 0 0 0 8px #141414, 0 0 0 10px rgba(192,160,120,0.18), 0 18px 34px rgba(0,0,0,0.6); will-change: transform; }
     /* Album art printed across the whole record (picture disc) */
     .platter-art { position: absolute; inset: 2%; border-radius: 50%; overflow: hidden; z-index: 0; background: transparent; }
     .platter-art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.95) brightness(0.82); }
@@ -80,7 +89,7 @@
     .control-card h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; }
     .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .btn { appearance: none; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); color: var(--text); padding: 10px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s ease; }
-    .btn:hover { border-color: rgba(240,212,138,0.45); color: var(--gold); }
+    .btn:hover { border-color: rgba(212,168,90,0.45); color: var(--gold); }
     .btn.active { background: var(--gold); color: #171717; border-color: var(--gold); }
     .btn.wide { width: 100%; justify-content: center; }
     .play-btn { min-width: 130px; }
@@ -88,7 +97,7 @@
     .colors { display: flex; gap: 10px; flex-wrap: wrap; }
     .color-btn { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; padding: 0; transition: transform .15s ease, box-shadow .15s ease; }
     .color-btn:hover { transform: scale(1.06); }
-    .color-btn.active { box-shadow: 0 0 0 3px rgba(240,212,138,0.7); border-color: var(--gold); }
+    .color-btn.active { box-shadow: 0 0 0 3px rgba(212,168,90,0.7); border-color: var(--gold); }
 
     .transport { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
     .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 110px; }
@@ -112,20 +121,20 @@
       .file-actions { grid-template-columns: 1fr; }
     }
     /* Built-in favorites bar (PWA/local API) */
-    .favorites-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; background: linear-gradient(180deg, rgba(20,20,24,0.94), rgba(10,10,12,0.98)); border-top: 1px solid rgba(240,212,138,0.25); color: #fff; padding: 10px 14px 12px; box-shadow: 0 -8px 30px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
+    .favorites-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; background: linear-gradient(180deg, rgba(20,20,24,0.94), rgba(10,10,12,0.98)); border-top: 1px solid rgba(212,168,90,0.25); color: #fff; padding: 10px 14px 12px; box-shadow: 0 -8px 30px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
     .favorites-bar .fb-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
-    .favorites-bar .fb-title { font-size:13px; font-weight:700; color:#f0d48a; }
+    .favorites-bar .fb-title { font-size:13px; font-weight:700; color:#d4a85a; }
     .favorites-bar .fb-status { font-size:11px; color:rgba(255,255,255,0.65); }
     .favorites-bar .fb-actions { display:flex; gap:8px; align-items:center; }
     .favorites-bar .fb-btn { padding:4px 10px; border-radius:999px; border:1px solid rgba(255,255,255,0.2); background:transparent; color:#fff; cursor:pointer; font-size:11px; }
     .favorites-bar .fb-list { display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; padding-bottom:2px; }
     .favorites-bar .fb-card { display:flex; align-items:center; gap:10px; min-width:230px; max-width:280px; padding:8px; border-radius:12px; border:1px solid rgba(255,255,255,0.1); background:rgba(255,255,255,0.04); color:#fff; cursor:pointer; text-align:left; flex:0 0 auto; }
-    .favorites-bar .fb-card:hover { background:rgba(240,212,138,0.1); border-color:rgba(240,212,138,0.35); }
+    .favorites-bar .fb-card:hover { background:rgba(212,168,90,0.1); border-color:rgba(212,168,90,0.35); }
     .favorites-bar .fb-img { width:52px; height:52px; border-radius:8px; object-fit:cover; background:#222; flex:0 0 52px; }
     .favorites-bar .fb-meta { min-width:0; flex:1; }
     .favorites-bar .fb-t { font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .favorites-bar .fb-a { font-size:11px; color:rgba(255,255,255,0.68); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .favorites-bar .fb-i { font-size:10px; color:#f0d48a; margin-top:2px; }
+    .favorites-bar .fb-i { font-size:10px; color:#d4a85a; margin-top:2px; }
     .favorites-bar .fb-empty { font-size:12px; color:rgba(255,255,255,0.6); padding:10px 0; }
   </style>
 </head>
@@ -223,7 +232,7 @@
                 <div class="groove" style="--i: 32%;"></div>
                 <div class="label-disc" id="labelDisc">
                   <svg id="labelDefault" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f0d48a"/><stop offset="100%" stop-color="#b07d2a"/></linearGradient></defs>
+                    <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d4a85a"/><stop offset="100%" stop-color="#b07d2a"/></linearGradient></defs>
                     <circle cx="50" cy="50" r="50" fill="url(#lg)"/>
                     <circle cx="50" cy="50" r="18" fill="rgba(0,0,0,0.08)"/>
                     <text x="50" y="54" text-anchor="middle" font-size="10" font-family="Arial" fill="#2b1b00" font-weight="700">FSOUND</text>
@@ -239,6 +248,8 @@
               <div class="rod"></div>
               <div class="head"></div>
             </div>
+            <div class="power-label">POWER</div>
+            <div class="power-led" id="powerLed" aria-hidden="true"></div>
           </div>
 
           <div class="transport">
@@ -314,6 +325,7 @@
       const audio = document.getElementById('audio');
       const platter = document.getElementById('platter');
       const tonearm = document.getElementById('tonearm');
+      const powerLed = document.getElementById('powerLed');
       const playBtn = document.getElementById('playBtn');
       const rpm33 = document.getElementById('rpm33');
       const rpm45 = document.getElementById('rpm45');
@@ -387,6 +399,7 @@
 
       function setArm(playing) {
         tonearm.style.transform = playing ? 'rotate(18deg)' : 'rotate(-28deg)';
+        if (powerLed) powerLed.classList.toggle('on', !!playing);
       }
 
       function setCover(src) {
