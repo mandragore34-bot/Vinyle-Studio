@@ -244,9 +244,6 @@
                 <circle cx="150" cy="270" r="9" fill="#111"/>
                 <circle cx="150" cy="270" r="4" fill="#888"/>
               </g>
-              <!-- hidden compat elements for JS -->
-              <svg id="labelDefault" style="display:none"></svg>
-              <img id="labelImage" alt="" style="display:none" />
 
               <!-- base du bras -->
               <circle cx="400" cy="110" r="82" fill="#5a3a1c" opacity=".7"/>
@@ -258,7 +255,7 @@
               <circle cx="458" cy="82" r="22" fill="#222" stroke="#999" stroke-width="3"/>
 
               <!-- bras -->
-              <g id="tonearm" style="transform:rotate(-28deg)" filter="url(#sh)">
+              <g id="tonearm" style="transform:rotate(8deg)" filter="url(#sh)">
                 <circle cx="400" cy="110" r="28" fill="url(#steel)" stroke="#666"/>
                 <rect x="394" y="110" width="12" height="300" rx="5" fill="url(#armg)"/>
                 <rect x="396" y="300" width="8" height="30" fill="#555"/>
@@ -298,6 +295,10 @@
               <g class="g" id="bNext" role="button" aria-label="Suivant"><circle cx="468" cy="494" r="22" fill="url(#btn)" stroke="#777"/><path d="M460 485v18l12-9zM472 485v18l12-9z" fill="#555"/></g>
               <circle id="ledp" class="led" cx="410" cy="462" r="3.5" fill="#777"/>
             </svg>
+            <div style="display:none" aria-hidden="true">
+              <svg id="labelDefault" width="0" height="0"></svg>
+              <img id="labelImage" alt="" />
+            </div>
           </div>
 
           <div class="transport">
