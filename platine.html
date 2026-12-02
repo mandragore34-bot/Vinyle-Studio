@@ -1622,8 +1622,16 @@
       setTrackMeta('Aucun titre chargé', 'Importez un MP3 ou sélectionnez un favori FSound', '');
 
       // Load favorites from local API
+      let favsLoading = false;
+      const _loadFavoritesFromApiOrig = loadFavoritesFromApi;
+      loadFavoritesFromApi = async function() {
+        if (favsLoading) return;
+        favsLoading = true;
+        try { return await _loadFavoritesFromApiOrig.apply(this, arguments); }
+        finally { favsLoading = false; }
+      };
       loadFavoritesFromApi();
-      setInterval(loadFavoritesFromApi, 5000);
+      setInterval(() => { if (collectionPanel.classList.contains('open')) loadFavoritesFromApi(); }, 15000);
 
       // Expose for debugging
       window.__vinylStudio = {
