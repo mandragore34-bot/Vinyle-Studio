@@ -694,7 +694,7 @@
           const isJunk = f => {
             const t = (f.title || '').trim(), a = (f.artist || '').trim();
             if (/^(popular tracks|tracks|accueil|home)$/i.test(t)) return true;
-            if (!a || /^(original version|version|original)$/i.test(a)) return true;
+            if (/^(single|album|original|radio|explicit|clean|deluxe|remaster(ed)?|bonus|edit|live|mono|stereo)(\s+(version|edit|mix))?$/i.test(a)) return true;
             if (/^2pac$/i.test(t) && /^california love$/i.test(a)) return true;
             return false;
           };
