@@ -59,31 +59,15 @@
 
     /* Deck side */
     .deck-panel .panel-inner { display: flex; flex-direction: column; gap: 20px; height: 100%; }
-    .turntable { position: relative; width: min(100%, 560px); aspect-ratio: 1 / 0.72; margin: 0 auto; background: linear-gradient(180deg, var(--wood-1) 0%, var(--wood-2) 45%, var(--wood-3) 100%); border-radius: 28px; box-shadow: inset 0 2px 12px rgba(255,255,255,0.08), inset 0 -14px 30px rgba(0,0,0,0.45), 0 24px 50px rgba(0,0,0,0.45); padding: 28px; border: 1px solid rgba(255,220,180,0.08); }
-    .turntable::before { content:''; position:absolute; inset:0; border-radius:28px; background: repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0, rgba(255,255,255,0.02) 2px, rgba(0,0,0,0.02) 4px, rgba(0,0,0,0.02) 8px); mix-blend-mode: soft-light; opacity: 0.45; pointer-events:none; }
-    .plinth { position: absolute; inset: 14px; border-radius: 22px; border: 1px solid rgba(255,235,210,0.08); box-shadow: inset 0 0 0 1px rgba(0,0,0,0.25); pointer-events: none; }
-    .power-led { position: absolute; right: 8%; bottom: 10%; width: 10px; height: 10px; border-radius: 50%; background: #3a0f0f; box-shadow: inset 0 1px 2px rgba(255,255,255,0.15), 0 0 0 2px rgba(0,0,0,0.35); z-index: 6; transition: background .25s ease, box-shadow .25s ease; }
-    .power-led.on { background: var(--led-red); box-shadow: 0 0 6px rgba(255,59,48,0.9), 0 0 14px rgba(255,59,48,0.65), inset 0 1px 2px rgba(255,255,255,0.5); }
-    .power-label { position: absolute; right: calc(8% + 16px); bottom: calc(10% - 2px); font-size: 9px; letter-spacing: 1px; color: rgba(245,239,230,0.65); font-weight: 700; z-index: 6; }
-    .platter-area { position: absolute; left: 5%; top: 5%; width: 70%; aspect-ratio: 1/1; }
-    .platter { position: absolute; inset: 0; border-radius: 50%; background: var(--vinyl); box-shadow: 0 0 0 8px #141414, 0 0 0 10px rgba(192,160,120,0.18), 0 18px 34px rgba(0,0,0,0.6); will-change: transform; }
-    /* Album art printed across the whole record (picture disc) */
-    .platter-art { position: absolute; inset: 2%; border-radius: 50%; overflow: hidden; z-index: 0; background: transparent; }
-    .platter-art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.95) brightness(0.82); }
-    .platter-art::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 24%, rgba(255,255,255,0.20), transparent 42%), radial-gradient(circle, transparent 52%, rgba(0,0,0,0.55) 100%); pointer-events: none; }
-    .groove { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,0.07); inset: var(--i); pointer-events: none; z-index: 1; }
-    .platter-light .groove { border-color: rgba(0,0,0,0.10); }
-    .label-disc { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; transform: translate(-50%, -50%); border-radius: 50%; background: #d9b45a; overflow: hidden; box-shadow: inset 0 0 0 3px rgba(0,0,0,0.25), 0 2px 10px rgba(0,0,0,0.35); z-index: 2; }
-    .label-disc img, .label-disc svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .spindle { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; background: linear-gradient(180deg,#fff,#999); box-shadow: 0 0 0 2px rgba(0,0,0,0.35); z-index: 3; }
-
-    .arm-base { position: absolute; right: 12%; top: 14%; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #bdbdbd, #666); box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 5; }
-    .arm-base::after { content:''; position:absolute; inset: 14px; border-radius:50%; background: radial-gradient(circle at 35% 35%, #999, #555); }
-    .tonearm { position: absolute; right: calc(12% + 24px); top: calc(14% + 24px); width: 10px; height: 58%; transform-origin: top center; transform: rotate(-28deg); transition: transform 0.7s cubic-bezier(.2,.8,.2,1); z-index: 4; }
-    .tonearm .rod { position: absolute; left: 2px; top: 0; width: 6px; height: calc(100% - 26px); background: linear-gradient(90deg,#9a9a9a,#e2e2e2,#9a9a9a); border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
-    .tonearm .head { position: absolute; left: -6px; bottom: 0; width: 22px; height: 34px; background: linear-gradient(180deg,#d2d2d2,#8d8d8d); border-radius: 4px; transform: rotate(16deg); transform-origin: top center; box-shadow: 0 2px 4px rgba(0,0,0,0.35); }
-    .tonearm .counter { position: absolute; left: -5px; top: -8px; width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(180deg,#cfcfcf,#888); }
-
+    .turntable { position: relative; width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto; border-radius: 28px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(0,0,0,0.2); background:
+      repeating-linear-gradient(92deg, transparent 0 7px, rgba(0,0,0,0.12) 7px 8px, transparent 8px 19px, rgba(255,255,255,0.07) 19px 20px),
+      repeating-linear-gradient(88deg, transparent 0 31px, rgba(58,26,10,0.13) 31px 34px),
+      linear-gradient(135deg, #a8703f, #8a5428 50%, #9c6535); }
+    .turntable svg { width: 100%; height: 100%; display: block; }
+    .turntable .g { cursor: pointer; }
+    #platter { transform-box: view-box; transform-origin: 150px 270px; will-change: transform; }
+    #tonearm { transform-box: view-box; transform-origin: 400px 110px; transition: transform 1.2s cubic-bezier(.5,0,.3,1); }
+    .led { transition: fill .2s; }
     .controls { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
     .control-card { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
     .control-card h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0.3px; text-transform: uppercase; }
@@ -216,40 +200,104 @@
       <section class="panel deck-panel">
         <div class="panel-inner">
           <div class="turntable" aria-label="Platine vinyle">
-            <div class="plinth"></div>
-            <div class="platter-area">
-              <div class="platter" id="platter">
-                <div class="platter-art" id="platterArt">
-                  <img id="platterArtImage" alt="" style="display:none;" />
-                </div>
-                <div class="groove" style="--i: 4%;"></div>
-                <div class="groove" style="--i: 8%;"></div>
-                <div class="groove" style="--i: 12%;"></div>
-                <div class="groove" style="--i: 16%;"></div>
-                <div class="groove" style="--i: 20%;"></div>
-                <div class="groove" style="--i: 24%;"></div>
-                <div class="groove" style="--i: 28%;"></div>
-                <div class="groove" style="--i: 32%;"></div>
-                <div class="label-disc" id="labelDisc">
-                  <svg id="labelDefault" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#d4a85a"/><stop offset="100%" stop-color="#b07d2a"/></linearGradient></defs>
-                    <circle cx="50" cy="50" r="50" fill="url(#lg)"/>
-                    <circle cx="50" cy="50" r="18" fill="rgba(0,0,0,0.08)"/>
-                    <text x="50" y="54" text-anchor="middle" font-size="10" font-family="Arial" fill="#2b1b00" font-weight="700">FSOUND</text>
-                  </svg>
-                  <img id="labelImage" alt="" style="display:none; width:100%; height:100%; object-fit:cover;" />
-                </div>
-                <div class="spindle"></div>
-              </div>
-            </div>
-            <div class="arm-base"></div>
-            <div class="tonearm" id="tonearm">
-              <div class="counter"></div>
-              <div class="rod"></div>
-              <div class="head"></div>
-            </div>
-            <div class="power-label">POWER</div>
-            <div class="power-led" id="powerLed" aria-hidden="true"></div>
+            <svg viewBox="0 0 520 520" role="img" aria-label="Platine vinyle">
+              <defs>
+                <radialGradient id="vinyl" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" stop-color="#1b1b1b"/><stop offset="1" stop-color="#050505"/>
+                </radialGradient>
+                <repeatingRadialGradient id="grooves" cx="50%" cy="50%" r="50%">
+                  <stop offset="0" stop-color="#fff0"/><stop offset="0.004" stop-color="#ffffff10"/><stop offset="0.008" stop-color="#fff0"/>
+                </repeatingRadialGradient>
+                <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f4f4f4"/><stop offset=".35" stop-color="#9a9a9e"/><stop offset=".6" stop-color="#e8e8ea"/><stop offset="1" stop-color="#7d7d82"/>
+                </linearGradient>
+                <linearGradient id="armg" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#777"/><stop offset=".4" stop-color="#fafafa"/><stop offset="1" stop-color="#8a8a8f"/>
+                </linearGradient>
+                <radialGradient id="knob" cx="35%" cy="30%" r="80%">
+                  <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#b9b9bd"/><stop offset="1" stop-color="#66666b"/>
+                </radialGradient>
+                <linearGradient id="btn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e4e4"/><stop offset="1" stop-color="#a9a9ab"/></linearGradient>
+                <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="2" dy="4" stdDeviation="4" flood-opacity=".5"/></filter>
+                <clipPath id="discClip"><circle cx="150" cy="270" r="228"/></clipPath>
+              </defs>
+
+              <!-- plateau -->
+              <circle cx="150" cy="270" r="242" fill="url(#steel)" filter="url(#sh)"/>
+              <circle cx="150" cy="270" r="232" fill="#222"/>
+
+              <g id="platter">
+                <circle cx="150" cy="270" r="228" id="vinylBase" fill="url(#vinyl)"/>
+                <!-- Picture disc artwork (full disc) -->
+                <g id="platterArt">
+                  <image id="platterArtImage" href="" x="-78" y="42" width="456" height="456" clip-path="url(#discClip)" preserveAspectRatio="xMidYMid slice" style="display:none; opacity:0.92" />
+                </g>
+                <circle cx="150" cy="270" r="228" fill="url(#grooves)"/>
+                <circle cx="150" cy="270" r="215" fill="none" stroke="#fff1" stroke-width="1"/>
+                <circle cx="150" cy="270" r="140" fill="none" stroke="#fff1" stroke-width="1"/>
+                <!-- small center label for compatibility, hidden by picture disc -->
+                <g id="labelDisc" opacity="0.95">
+                  <circle cx="150" cy="270" r="34" fill="#d4a85a" stroke="#0003"/>
+                  <circle cx="150" cy="270" r="12" fill="rgba(0,0,0,0.08)"/>
+                  <text x="150" y="274" text-anchor="middle" font-size="8" font-family="Arial" fill="#2b1b00" font-weight="700">FSOUND</text>
+                </g>
+                <circle cx="150" cy="270" r="9" fill="#111"/>
+                <circle cx="150" cy="270" r="4" fill="#888"/>
+              </g>
+              <!-- hidden compat elements for JS -->
+              <svg id="labelDefault" style="display:none"></svg>
+              <img id="labelImage" alt="" style="display:none" />
+
+              <!-- base du bras -->
+              <circle cx="400" cy="110" r="82" fill="#5a3a1c" opacity=".7"/>
+              <circle cx="400" cy="110" r="76" fill="url(#steel)" filter="url(#sh)"/>
+              <circle cx="400" cy="110" r="58" fill="#c9c9cc" stroke="#777"/>
+              <circle cx="400" cy="110" r="42" fill="url(#steel)" stroke="#666"/>
+              <g><circle cx="352" cy="92" r="7" fill="url(#knob)" stroke="#555"/><line x1="347" y1="95" x2="357" y2="89" stroke="#444" stroke-width="1.8"/></g>
+              <g><circle cx="378" cy="62" r="6" fill="url(#knob)" stroke="#555"/><line x1="374" y1="65" x2="382" y2="59" stroke="#444" stroke-width="1.8"/></g>
+              <circle cx="458" cy="82" r="22" fill="#222" stroke="#999" stroke-width="3"/>
+
+              <!-- bras -->
+              <g id="tonearm" style="transform:rotate(-28deg)" filter="url(#sh)">
+                <circle cx="400" cy="110" r="28" fill="url(#steel)" stroke="#666"/>
+                <rect x="394" y="110" width="12" height="300" rx="5" fill="url(#armg)"/>
+                <rect x="396" y="300" width="8" height="30" fill="#555"/>
+                <rect x="390" y="330" width="20" height="40" rx="4" fill="url(#armg)"/>
+                <circle cx="400" cy="110" r="14" fill="url(#knob)" stroke="#555"/>
+                <g transform="translate(400 388) rotate(-12)">
+                  <path d="M-16 -18h34l8 70h-48z" fill="url(#steel)" stroke="#555"/>
+                  <rect x="-8" y="52" width="16" height="16" fill="#333"/>
+                </g>
+              </g>
+
+              <!-- panneau de commande -->
+              <g transform="translate(114 27) scale(.85)">
+                <rect x="354" y="268" width="100" height="205" rx="12" fill="url(#steel)" stroke="#555" filter="url(#sh)"/>
+                <g class="g" id="svgPower" role="button" aria-label="Alimentation">
+                  <circle id="pk" cx="404" cy="326" r="28" fill="url(#knob)" stroke="#555"/>
+                  <circle cx="404" cy="326" r="20" fill="none" stroke="#fff8"/>
+                  <line id="pm" x1="404" y1="326" x2="404" y2="310" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <text x="404" y="378" text-anchor="middle" font-size="10" fill="#333" font-family="sans-serif">POWER</text>
+                <text x="380" y="392" text-anchor="middle" font-size="9" fill="#444" font-family="sans-serif">OFF</text>
+                <text x="428" y="392" text-anchor="middle" font-size="9" fill="#444" font-family="sans-serif">ON</text>
+                <g class="g" id="svgSpeed" role="button" aria-label="Vitesse">
+                  <circle cx="404" cy="428" r="17" fill="url(#knob)" stroke="#555"/>
+                  <line id="sm" x1="404" y1="428" x2="404" y2="415" stroke="#555" stroke-width="3" stroke-linecap="round"/>
+                </g>
+                <circle id="l33" class="led" cx="373" cy="410" r="2.5" fill="#f44"/>
+                <circle id="l45" class="led" cx="435" cy="410" r="2.5" fill="#caa"/>
+                <circle id="powerLed" class="led" cx="404" cy="356" r="3.5" fill="#773333"/>
+                <text x="371" y="432" text-anchor="middle" font-size="9" fill="#333" font-family="sans-serif">33</text>
+                <text x="438" y="432" text-anchor="middle" font-size="9" fill="#333" font-family="sans-serif">45</text>
+                <text x="404" y="462" text-anchor="middle" font-size="8" fill="#333" font-family="sans-serif">SPEED SELECT</text>
+              </g>
+              <!-- transport -->
+              <g class="g" id="bPrev" role="button" aria-label="Précédent"><circle cx="352" cy="494" r="22" fill="url(#btn)" stroke="#777"/><path d="M360 485v18l-12-9zM348 485v18l-12-9z" fill="#555"/></g>
+              <g class="g" id="bPlay" role="button" aria-label="Lecture"><circle cx="410" cy="494" r="22" fill="url(#btn)" stroke="#777"/><path id="pi" d="M403 484l16 10-16 10z" fill="#555"/></g>
+              <g class="g" id="bNext" role="button" aria-label="Suivant"><circle cx="468" cy="494" r="22" fill="url(#btn)" stroke="#777"/><path d="M460 485v18l12-9zM472 485v18l12-9z" fill="#555"/></g>
+              <circle id="ledp" class="led" cx="410" cy="462" r="3.5" fill="#777"/>
+            </svg>
           </div>
 
           <div class="transport">
@@ -324,8 +372,15 @@
 
       const audio = document.getElementById('audio');
       const platter = document.getElementById('platter');
+      const vinylBase = document.getElementById('vinylBase');
       const tonearm = document.getElementById('tonearm');
       const powerLed = document.getElementById('powerLed');
+      const ledp = document.getElementById('ledp');
+      const l33 = document.getElementById('l33');
+      const l45 = document.getElementById('l45');
+      const sm = document.getElementById('sm');
+      const pm = document.getElementById('pm');
+      const pi = document.getElementById('pi');
       const playBtn = document.getElementById('playBtn');
       const rpm33 = document.getElementById('rpm33');
       const rpm45 = document.getElementById('rpm45');
@@ -377,7 +432,11 @@
 
       function applyVinylColor(color) {
         state.vinylColor = color;
-        platter.style.background = color;
+        if (vinylBase) {
+          vinylBase.setAttribute('fill', color);
+        } else {
+          platter.style.background = color;
+        }
         const light = isLightColor(color);
         platter.classList.toggle('platter-light', light);
         document.documentElement.style.setProperty('--vinyl', color);
@@ -395,33 +454,49 @@
         }
         rpm33.classList.toggle('active', state.speed === 33);
         rpm45.classList.toggle('active', state.speed === 45);
+        if (l33) l33.setAttribute('fill', state.speed === 33 ? '#f44' : '#caa');
+        if (l45) l45.setAttribute('fill', state.speed === 45 ? '#f44' : '#caa');
+        if (sm) sm.setAttribute('transform', 'rotate(' + (state.speed === 45 ? 35 : -35) + ' 404 428)');
       }
 
       function setArm(playing) {
-        tonearm.style.transform = playing ? 'rotate(18deg)' : 'rotate(-28deg)';
-        if (powerLed) powerLed.classList.toggle('on', !!playing);
+        tonearm.style.transform = playing ? 'rotate(22deg)' : 'rotate(8deg)';
+        if (powerLed) powerLed.setAttribute('fill', playing ? '#ff3b30' : '#773333');
+        if (ledp) ledp.setAttribute('fill', playing ? '#f33' : '#777');
+        if (pm) pm.setAttribute('transform', 'rotate(' + (playing ? 40 : -40) + ' 404 326)');
+        if (pi) pi.setAttribute('d', playing ? 'M402 484h6v20h-6zM413 484h6v20h-6z' : 'M403 484l16 10-16 10z');
       }
 
       function setCover(src) {
+        const setImg = (el, url) => {
+          if (!el) return;
+          if (url) {
+            el.setAttribute('href', url);
+            el.setAttributeNS('http://www.w3.org/1999/xlink', 'href', url);
+            if ('src' in el) el.src = url;
+            el.style.display = 'block';
+          } else {
+            el.removeAttribute('href');
+            el.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+            if ('src' in el) el.removeAttribute('src');
+            el.style.display = 'none';
+          }
+        };
         if (src) {
           coverImage.src = src;
           coverImage.style.display = 'block';
           defaultCover.style.display = 'none';
-          // Print the artwork across the whole record (picture disc)
-          platterArtImage.src = src;
-          platterArtImage.style.display = 'block';
+          setImg(platterArtImage, src);
           platterArtImage.onerror = () => { platterArtImage.style.display = 'none'; };
         } else {
           coverImage.removeAttribute('src');
           coverImage.style.display = 'none';
           defaultCover.style.display = 'block';
-          platterArtImage.removeAttribute('src');
-          platterArtImage.style.display = 'none';
+          setImg(platterArtImage, '');
         }
-        // Center label stays the branded FSOUND label
         labelImage.removeAttribute('src');
         labelImage.style.display = 'none';
-        labelDefault.style.display = 'block';
+        if (labelDefault) labelDefault.style.display = 'block';
       }
 
       function setTrackMeta(title, artist, sourceLabel) {
@@ -524,6 +599,16 @@
         }
         if (audio.paused) play(); else pause();
       });
+      const bPlay = document.getElementById('bPlay');
+      const bPrev = document.getElementById('bPrev');
+      const bNext = document.getElementById('bNext');
+      const svgPower = document.getElementById('svgPower');
+      const svgSpeed = document.getElementById('svgSpeed');
+      if (bPlay) bPlay.addEventListener('click', () => playBtn.click());
+      if (svgPower) svgPower.addEventListener('click', () => playBtn.click());
+      if (svgSpeed) svgSpeed.addEventListener('click', () => setSpeed(state.speed === 33 ? 45 : 33));
+      if (bPrev) bPrev.addEventListener('click', () => { audio.currentTime = Math.max(0, (audio.currentTime||0) - 15); });
+      if (bNext) bNext.addEventListener('click', () => { if (isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, (audio.currentTime||0) + 15); });
 
       audio.addEventListener('play', () => {
         state.playing = true;
