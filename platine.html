@@ -1124,10 +1124,7 @@
         };
       }
 
-      async function loadFavoritesFromApi() {
-        const dUrl = getDowntifyUrl();
-        if (dUrl) return loadFromDowntify(dUrl);
-        fbStatus.textContent = 'Chargement…';
+      async function loadSupabaseFavsRaw() {
         try {
           const res = await fetch(SUPABASE_FAVORITES + '?select=*&order=saved_at.desc', {
             headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + SUPABASE_ANON_KEY }
@@ -1151,18 +1148,30 @@
             const prev = byKey.get(k);
             if (!prev || score(f) > score(prev) || (score(f) === score(prev) && (f.savedAt || 0) > (prev.savedAt || 0))) byKey.set(k, f);
           }
-          const favs = Array.from(byKey.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
-          renderFavoritesBar(favs);
-          fbStatus.textContent = favs.length + ' favori(s)';
+          return Array.from(byKey.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+        } catch (e) { console.error('Supabase favorites error', e); return []; }
+      }
+
+      async function loadFavoritesFromApi() {
+        const dUrl = getDowntifyUrl();
+        if (dUrl) {
+          fbStatus.textContent = 'Chargement…';
+          const [dw, sb] = await Promise.all([loadFromDowntify(dUrl, true), loadSupabaseFavsRaw()]);
+          const seen = new Set(dw.map(f => (String(f.youtubeId||'') + '::' + (f.title||'').toLowerCase())));
+          const merged = dw.concat(sb.filter(f => !seen.has((String(f.youtubeId||'') + '::' + (f.title||'').toLowerCase()))));
+          renderFavoritesBar(merged);
+          fbStatus.textContent = merged.length + ' élément(s) — Downtify + favoris';
           const addLink = document.querySelector('.fb-add');
-          if (addLink) { addLink.href = 'https://fsound.lol/'; addLink.textContent = '+ Ajouter un disque depuis fsound.lol'; }
-          return favs;
-        } catch (e) {
-          console.error('Supabase favorites error', e);
-          fbStatus.textContent = 'Favoris indisponibles';
-          renderFavoritesBar([]);
-          return [];
+          if (addLink) { addLink.href = dUrl; addLink.textContent = '+ Ouvrir Downtify'; }
+          return merged;
         }
+        fbStatus.textContent = 'Chargement…';
+        const favs = await loadSupabaseFavsRaw();
+        renderFavoritesBar(favs);
+        fbStatus.textContent = favs.length + ' favori(s)';
+        const addLink = document.querySelector('.fb-add');
+        if (addLink) { addLink.href = 'https://fsound.lol/'; addLink.textContent = '+ Ajouter un disque depuis fsound.lol'; }
+        return favs;
       }
 
       let lastSearchTs = 0;
@@ -1194,8 +1203,8 @@
         }
       }
 
-      async function loadFromDowntify(base) {
-        fbStatus.textContent = 'Chargement Downtify…';
+      async function loadFromDowntify(base, silent) {
+        if (!silent) fbStatus.textContent = 'Chargement Downtify…';
         try {
           const albums = await downtifyFetch('/api/library/albums');
           const list = Array.isArray(albums) ? albums : [];
@@ -1218,10 +1227,12 @@
               trackCount: Number(a.track_count || 0)
             };
           });
-          renderFavoritesBar(favs);
-          fbStatus.textContent = favs.length + ' album(s) — Downtify';
-          const addLink = document.querySelector('.fb-add');
-          if (addLink) { addLink.href = base; addLink.textContent = '+ Ouvrir Downtify'; }
+          if (!silent) {
+            renderFavoritesBar(favs);
+            fbStatus.textContent = favs.length + ' album(s) — Downtify';
+            const addLink = document.querySelector('.fb-add');
+            if (addLink) { addLink.href = base; addLink.textContent = '+ Ouvrir Downtify'; }
+          }
           // Resolve covers async (mixed-content safe via bridge)
           (async () => {
             let changed = false;
@@ -1230,13 +1241,15 @@
               const u = await resolveDowntifyCover(f.coverFile);
               if (u) { f.cover = u; changed = true; }
             }
-            if (changed) renderFavoritesBar(favs);
+            if (changed && !silent) renderFavoritesBar(favs);
           })();
           return favs;
         } catch (e) {
           console.error('Downtify error', e);
-          fbStatus.textContent = 'Downtify: ' + (e && e.message ? e.message : e);
-          renderFavoritesBar([]);
+          if (!silent) {
+            fbStatus.textContent = 'Downtify: ' + (e && e.message ? e.message : e);
+            renderFavoritesBar([]);
+          }
           return [];
         }
       }
