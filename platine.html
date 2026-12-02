@@ -1271,7 +1271,8 @@
         if (!crateFavs.length) {
           crateRows.innerHTML = '';
           crateCover.style.background = '#222';
-          crateCover.innerHTML = '<div class="tx"><h2>Vide</h2><div class="a">Ajoute un disque depuis fsound.lol</div></div>';
+          const hint = getDowntifyUrl() ? 'Cherche un titre ci-dessus ou ajoute de la musique dans Downtify' : 'Ajoute un disque depuis fsound.lol';
+          crateCover.innerHTML = '<div class="tx"><h2>Vide</h2><div class="a">' + hint + '</div></div>';
           crateTitle.textContent = 'Aucun disque';
           crateMeta.textContent = '';
           crateLabel.textContent = 'Ma collection';
@@ -1632,7 +1633,7 @@
       loadFavoritesFromApi = async function(force) {
         if (favsLoading) return;
         const forceFlag = force === true;
-        if (!forceFlag && lastSearchTs && Date.now() - lastSearchTs < 60000) return;
+        if (!forceFlag && lastSearchTs) return;
         favsLoading = true;
         try { return await _loadFavoritesFromApiOrig.apply(this, arguments); }
         finally { favsLoading = false; }
