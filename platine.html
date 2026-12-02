@@ -658,10 +658,17 @@
       const fbStatus = document.getElementById('fbStatus');
       const fbRefresh = document.getElementById('fbRefresh');
 
+      function isBadCover(url) {
+        const u = String(url || '');
+        if (!u) return true;
+        if (/gravatar\.com/i.test(u) || /\/avatar/i.test(u)) return true;
+        if (/i\.scdn\.co\/image\/ab676161/i.test(u)) return true;
+        return false;
+      }
       function mapSupabaseFavorite(row) {
         const youtubeId = String(row.youtube_id || row.youtubeId || '');
         let cover = String(row.cover || '');
-        if ((!cover || /gravatar\.com/i.test(cover) || /\/avatar/i.test(cover)) && youtubeId) {
+        if (isBadCover(cover) && youtubeId) {
           cover = 'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg';
         }
         return {
@@ -690,7 +697,7 @@
           const mapped = Array.isArray(rows) ? rows.map(mapSupabaseFavorite) : [];
           // Hide duplicates by title+artist, keeping the richest row (audio > youtube > cover).
           const byKey = new Map();
-          const score = f => (f.audioUrl ? 4 : 0) + (f.youtubeId ? 2 : 0) + (f.cover && !/gravatar\.com/i.test(f.cover) ? 1 : 0);
+          const score = f => (f.audioUrl ? 4 : 0) + (f.youtubeId ? 2 : 0) + (!isBadCover(f.cover) ? 1 : 0);
           const isJunk = f => {
             const t = (f.title || '').trim(), a = (f.artist || '').trim();
             if (/^(popular tracks|tracks|accueil|home)$/i.test(t)) return true;
