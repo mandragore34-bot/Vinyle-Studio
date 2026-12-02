@@ -412,6 +412,7 @@
       </div>
       <div class="crate-actions">
         <button class="btn" id="cratePlay" type="button">Jouer ce disque</button>
+        <button class="fb-btn" id="crateAlbum" type="button">Tout l'album</button>
         <button class="fb-btn" id="crateDelete" type="button">Retirer</button>
       </div>
     </div>
@@ -1262,6 +1263,25 @@
       document.getElementById('crateNext').addEventListener('click', function(){ if(!crateFavs.length) return; crateSel = (crateSel + 1) % crateFavs.length; renderCrate(crateFavs); });
       document.getElementById('cratePlay').addEventListener('click', function(){ if(!crateFavs.length) return; playFavoriteFromApi(crateFavs[crateSel], null); });
       document.getElementById('crateDelete').addEventListener('click', function(){ if(!crateFavs.length) return; deleteFavorite(crateFavs[crateSel], null); });
+      const crateAlbumBtn = document.getElementById('crateAlbum');
+      crateAlbumBtn.addEventListener('click', function(){
+        if (!crateFavs.length) return;
+        const fav = crateFavs[crateSel];
+        crateAlbumBtn.disabled = true; crateAlbumBtn.textContent = '…';
+        fbStatus.textContent = 'Ajout de l\'album…';
+        let done = false;
+        const timer = setTimeout(() => { if (done) return; done = true; crateAlbumBtn.disabled = false; crateAlbumBtn.textContent = 'Tout l\'album'; fbStatus.textContent = 'Extension non détectée — utilise 💿 Album sur fsound.lol.'; }, 8000);
+        function onRes(ev) {
+          const d = ev.data; if (!d || d.type !== 'VINYL_SAVE_ALBUM_RESULT') return;
+          if (done) return; done = true; clearTimeout(timer);
+          window.removeEventListener('message', onRes);
+          crateAlbumBtn.disabled = false; crateAlbumBtn.textContent = 'Tout l\'album';
+          if (d.ok) { fbStatus.textContent = 'Album ajouté: ' + (d.count || 0) + ' titre(s)'; loadFavoritesFromApi(); }
+          else { fbStatus.textContent = 'Album: ' + (d.error || 'échec') + ' — essaie sur fsound.lol.'; }
+        }
+        window.addEventListener('message', onRes);
+        window.postMessage({ type: 'VINYL_SAVE_ALBUM', title: fav.title, artist: fav.artist }, '*');
+      });
       crateCover.style.cursor = 'pointer';
       crateCover.addEventListener('click', function(){ if(!crateFavs.length) return; playFavoriteFromApi(crateFavs[crateSel], null); });
 
