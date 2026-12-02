@@ -1036,7 +1036,7 @@
         state.lastTs = ts;
         const degPerSec = state.speed * 360 / 60;
         state.angle = (state.angle + degPerSec * dt) % 360;
-        if (ts - lastRenderTs > 33) {
+        if (ts - lastRenderTs > 50) {
           platter.style.transform = 'rotate(' + state.angle.toFixed(1) + 'deg)';
           lastRenderTs = ts;
         }
