@@ -1464,7 +1464,7 @@
         downtifyLoginBtn.disabled = true; downtifyLoginBtn.textContent = '…';
         try {
           const d = await downtifyFetch('/api/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'admin', password: 'downtify', device_name: 'VinylStudio', platform: 'web' }) });
-          if (!d || !d.token) throw new Error((d && d.detail) || 'Pas de token');
+          if (!d || !d.token) throw new Error((d && d.detail) || ('Pas de token: ' + JSON.stringify(d).slice(0,120)));
           setDowntifyToken(d.token);
           if (downtifyTokenInput) downtifyTokenInput.value = d.token;
           downtifyStatus.textContent = 'Connecté à Downtify.';
