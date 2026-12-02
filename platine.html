@@ -1455,6 +1455,7 @@
         setDowntifyUrl(v);
         setDowntifyToken((downtifyTokenInput && downtifyTokenInput.value || '').trim());
         downtifyStatus.textContent = v ? 'Downtify: ' + v : 'URL Downtify effacée — favoris Supabase utilisés.';
+        try { catLoaded = false; } catch(_) {}
         loadFavoritesFromApi();
       });
       if (downtifyLoginBtn) downtifyLoginBtn.addEventListener('click', async () => {
@@ -1468,7 +1469,9 @@
           setDowntifyToken(d.token);
           if (downtifyTokenInput) downtifyTokenInput.value = d.token;
           downtifyStatus.textContent = 'Connecté à Downtify.';
+          try { catLoaded = false; } catch(_) {}
           loadFavoritesFromApi();
+          if (catMode === 'cat') { try { chartC(); } catch(_) {} }
         } catch (e) { downtifyStatus.textContent = 'Login: ' + (e && e.message ? e.message : e); }
         downtifyLoginBtn.disabled = false; downtifyLoginBtn.textContent = 'Login';
       });
@@ -1528,7 +1531,7 @@
         }
         catStatus.textContent = 'Aucune source complète trouvée pour ' + title + '.';
       }
-      function setMode(m){ catMode=m; modeLib.classList.toggle('on', m==='lib'); modeCat.classList.toggle('on', m==='cat'); crateWrap.style.display = m==='lib' ? '' : 'none'; catView.style.display = m==='cat' ? '' : 'none'; catalogSearchRow.style.display = 'flex'; const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none'; if (m==='cat' && !catLoaded){ catLoaded=true; chartC(); } if (m==='cat') { catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)'; } else { catalogSearchInput.placeholder='Chercher dans le catalogue (artiste, titre, album)…'; loadFavoritesFromApi(); } }
+      function setMode(m){ catMode=m; modeLib.classList.toggle('on', m==='lib'); modeCat.classList.toggle('on', m==='cat'); crateWrap.style.display = m==='lib' ? '' : 'none'; catView.style.display = m==='cat' ? '' : 'none'; catalogSearchRow.style.display = 'flex'; const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none'; if (m==='cat' && (!catLoaded || !catList.querySelector('button.r'))) { catLoaded=true; chartC(); } if (m==='cat') { catalogSearchInput.placeholder='Rechercher artiste, album, titre… (Deezer)'; } else { catalogSearchInput.placeholder='Chercher dans le catalogue (artiste, titre, album)…'; loadFavoritesFromApi(); } }
       modeLib.addEventListener('click', ()=>setMode('lib'));
       modeCat.addEventListener('click', ()=>setMode('cat'));
       catBack.addEventListener('click', ()=>{ const p=catHist.pop(); if(!p) return; catCv=p.v; catList.innerHTML=p.h; catBack.style.display=catHist.length?'block':'none'; });
