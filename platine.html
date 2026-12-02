@@ -133,13 +133,13 @@
     .crate-wrap{max-width:460px;margin:0 auto;padding:4px 0 0;color:#f1ead8;font-family:system-ui,sans-serif}
     .crate-label{width:150px;margin:0 0 -28px 18px;position:relative;z-index:3;transform:rotate(-5deg);background:#e9dfc2;color:#2a2a3a;border-radius:4px;padding:14px 10px;font:italic 700 22px/1.1 "Segoe Script","Brush Script MT",cursive;box-shadow:0 4px 10px #0009;text-align:center}
     .crate-bin{perspective:700px;perspective-origin:50% 120%;margin-top:6px;padding:0 6px}
-    .crate-rows{transform:rotateX(22deg);transform-origin:50% 100%;background:linear-gradient(90deg,#0004,#0000 12%,#0000 88%,#0004);padding:30px 0 0}
+    .crate-rows{transform:rotateX(22deg);transform-origin:50% 100%;background:linear-gradient(90deg,#0004,#0000 12%,#0000 88%,#0004);padding:16px 0 0;max-height:220px;overflow-y:auto;overscroll-behavior:contain}
     .crate-tab{display:block;width:44%;margin:0;padding:5px 10px 4px;border:0;background:#2b2b2b;color:#ddd;font:700 13px/1.2 Georgia,serif;letter-spacing:.14em;text-transform:uppercase;border-radius:5px 5px 0 0;text-align:left;cursor:pointer;position:relative;box-shadow:0 -2px 5px #0006}
     .crate-tab.hi{background:#4a4a4a;color:#fff}
     .crate-tab.l{margin-left:2%}.crate-tab.m{margin-left:28%}.crate-tab.r{margin-left:54%}
     .crate-strips{display:block}
     .crate-strip{display:block;width:96%;margin:0 auto;height:10px;border:0;border-top:2px solid #e8e1cf;box-shadow:0 1px 2px #0008;cursor:pointer;padding:0}
-    .crate-strip.hi{height:13px;outline:1px solid #fffa}
+    .crate-strip.hi{height:14px;outline:2px solid #fff}
     .crate-front{margin:-4px auto 0;width:84%;position:relative;z-index:2;transform:perspective(900px) rotateX(4deg);transform-origin:50% 100%}
     .crate-front .crate-cover{box-shadow:1px 1px 0 #d9d3c4,2px 2px 0 #c7c1b1,3px 3px 0 #b6b0a0,0 14px 30px #000c}
     .crate-cover{aspect-ratio:1;border-radius:2px;position:relative;overflow:hidden;box-shadow:0 14px 30px #000c;display:flex;flex-direction:column;justify-content:space-between;padding:14% 9% 8%;background:#222;background-size:cover;background-position:center}
@@ -1353,12 +1353,12 @@
         artists.slice().reverse().forEach(function(a,k){
           var i = artists.length - 1 - k;
           var hi = (cur && (cur.artist||'Inconnu') === a) ? ' hi' : '';
-          html += '<button class="crate-tab '+pos[i%3]+hi+'" data-a="'+escH(a)+'">'+escH(a)+'</button><span class="crate-strips">';
+          var ac=0; crateFavs.forEach(function(r){ if((r.artist||'Inconnu')===a) ac++; }); html += '<button class="crate-tab '+pos[i%3]+hi+'" data-a="'+escH(a)+'">'+escH(a)+' <small style="opacity:.6">('+ac+')</small></button><span class="crate-strips">';
           crateFavs.forEach(function(r,j){
             if ((r.artist||'Inconnu') === a) {
               var h = hashS((r.title||'')+(r.artist||''))%360;
               var bg = 'linear-gradient(#fff5,#0000 35%,#0004),linear-gradient(90deg,hsl('+h+' 55% 55%),hsl('+((h+50)%360)+' 55% 40%))';
-              html += '<button class="crate-strip'+(j===crateSel?' hi':'')+'" data-i="'+j+'" aria-label="'+escH(r.title||'')+'" style="background:'+bg+'"></button>';
+              html += '<button class="crate-strip'+(j===crateSel?' hi':'')+'" data-i="'+j+'" aria-label="'+escH(r.title||'')+'" style="background:'+bg+';color:#fff;font:600 9px/12px system-ui;text-align:left;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000">'+escH(r.title||'')+'</button>';
             }
           });
           html += '</span>';
