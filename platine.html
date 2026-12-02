@@ -56,13 +56,17 @@
     .deck-panel .panel-inner { display: flex; flex-direction: column; gap: 20px; height: 100%; }
     .turntable { position: relative; width: min(100%, 560px); aspect-ratio: 1 / 0.72; margin: 0 auto; background: linear-gradient(180deg, #303038, #18181d); border-radius: 28px; box-shadow: inset 0 2px 10px rgba(255,255,255,0.04), inset 0 -10px 30px rgba(0,0,0,0.5), 0 20px 40px rgba(0,0,0,0.35); padding: 28px; }
     .plinth { position: absolute; inset: 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,0.04); pointer-events: none; }
-    .platter-area { position: absolute; left: 6%; top: 8%; width: 68%; aspect-ratio: 1/1; }
+    .platter-area { position: absolute; left: 5%; top: 5%; width: 70%; aspect-ratio: 1/1; }
     .platter { position: absolute; inset: 0; border-radius: 50%; background: var(--vinyl); box-shadow: 0 0 0 8px #111, 0 0 0 10px rgba(255,255,255,0.04), 0 16px 30px rgba(0,0,0,0.55); will-change: transform; }
-    .groove { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,0.055); inset: var(--i); pointer-events: none; }
-    .platter-light .groove { border-color: rgba(0,0,0,0.08); }
-    .label-disc { position: absolute; left: 50%; top: 50%; width: 34%; height: 34%; transform: translate(-50%, -50%); border-radius: 50%; background: #d9b45a; overflow: hidden; box-shadow: inset 0 0 0 3px rgba(0,0,0,0.2), 0 2px 10px rgba(0,0,0,0.3); }
+    /* Album art printed across the whole record (picture disc) */
+    .platter-art { position: absolute; inset: 2%; border-radius: 50%; overflow: hidden; z-index: 0; background: transparent; }
+    .platter-art img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.95) brightness(0.82); }
+    .platter-art::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 24%, rgba(255,255,255,0.20), transparent 42%), radial-gradient(circle, transparent 52%, rgba(0,0,0,0.55) 100%); pointer-events: none; }
+    .groove { position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,0.07); inset: var(--i); pointer-events: none; z-index: 1; }
+    .platter-light .groove { border-color: rgba(0,0,0,0.10); }
+    .label-disc { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; transform: translate(-50%, -50%); border-radius: 50%; background: #d9b45a; overflow: hidden; box-shadow: inset 0 0 0 3px rgba(0,0,0,0.25), 0 2px 10px rgba(0,0,0,0.35); z-index: 2; }
     .label-disc img, .label-disc svg { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .spindle { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); border-radius: 50%; background: linear-gradient(180deg,#fff,#999); box-shadow: 0 0 0 2px rgba(0,0,0,0.35); z-index: 3; }
+    .spindle { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; transform: translate(-50%, -50%); border-radius: 50%; background: linear-gradient(180deg,#fff,#999); box-shadow: 0 0 0 2px rgba(0,0,0,0.35); z-index: 3; }
 
     .arm-base { position: absolute; right: 12%; top: 14%; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #bdbdbd, #666); box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 5; }
     .arm-base::after { content:''; position:absolute; inset: 14px; border-radius:50%; background: radial-gradient(circle at 35% 35%, #999, #555); }
@@ -206,6 +210,9 @@
             <div class="plinth"></div>
             <div class="platter-area">
               <div class="platter" id="platter">
+                <div class="platter-art" id="platterArt">
+                  <img id="platterArtImage" alt="" style="display:none;" />
+                </div>
                 <div class="groove" style="--i: 4%;"></div>
                 <div class="groove" style="--i: 8%;"></div>
                 <div class="groove" style="--i: 12%;"></div>
@@ -321,6 +328,8 @@
       const defaultCover = document.getElementById('defaultCover');
       const labelImage = document.getElementById('labelImage');
       const labelDefault = document.getElementById('labelDefault');
+      const platterArt = document.getElementById('platterArt');
+      const platterArtImage = document.getElementById('platterArtImage');
       const audioInput = document.getElementById('audioInput');
       const imageInput = document.getElementById('imageInput');
       const seek = document.getElementById('seek');
@@ -385,18 +394,21 @@
           coverImage.src = src;
           coverImage.style.display = 'block';
           defaultCover.style.display = 'none';
-          labelImage.src = src;
-          labelImage.style.display = 'block';
-          labelDefault.style.display = 'none';
-          labelImage.onerror = () => { labelImage.style.display = 'none'; labelDefault.style.display = 'block'; };
+          // Print the artwork across the whole record (picture disc)
+          platterArtImage.src = src;
+          platterArtImage.style.display = 'block';
+          platterArtImage.onerror = () => { platterArtImage.style.display = 'none'; };
         } else {
           coverImage.removeAttribute('src');
           coverImage.style.display = 'none';
           defaultCover.style.display = 'block';
-          labelImage.removeAttribute('src');
-          labelImage.style.display = 'none';
-          labelDefault.style.display = 'block';
+          platterArtImage.removeAttribute('src');
+          platterArtImage.style.display = 'none';
         }
+        // Center label stays the branded FSOUND label
+        labelImage.removeAttribute('src');
+        labelImage.style.display = 'none';
+        labelDefault.style.display = 'block';
       }
 
       function setTrackMeta(title, artist, sourceLabel) {
