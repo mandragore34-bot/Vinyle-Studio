@@ -1236,7 +1236,7 @@
           // Resolve covers async (mixed-content safe via bridge)
           (async () => {
             let changed = false;
-            for (const f of favs) {
+            for (const f of favs.slice(0,24)) {
               if (!f.coverFile || f.cover.startsWith('data:')) continue;
               const u = await resolveDowntifyCover(f.coverFile);
               if (u) { f.cover = u; changed = true; }
@@ -1655,7 +1655,7 @@
         finally { favsLoading = false; }
       };
       loadFavoritesFromApi();
-      setInterval(() => { if (collectionPanel.classList.contains('open')) loadFavoritesFromApi(); }, 15000);
+      setInterval(() => { if (collectionPanel.classList.contains('open')) loadFavoritesFromApi(); }, 30000);
 
       // Expose for debugging
       window.__vinylStudio = {
