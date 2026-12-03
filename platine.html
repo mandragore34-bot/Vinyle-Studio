@@ -1611,8 +1611,10 @@
       }
       function stopYouTube() { try { if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (_) {} stopYtPoll(); }
       function canReachDowntify() {
-        if (!getDowntifyUrl()) return false;
+        const base = getDowntifyUrl();
+        if (!base) return false;
         if (location.protocol !== 'https:') return true;
+        if (String(base).startsWith('https://')) return true;
         return !!window.__fsvBridgeSeen;
       }
       // Fetch the ad-free audio of a YouTube track through Downtify (yt-dlp -> /api/stream).
