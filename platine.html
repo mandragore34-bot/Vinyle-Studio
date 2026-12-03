@@ -486,6 +486,19 @@
       function getDowntifyToken() { try { return String(localStorage.getItem(DOWNTIFY_TOKEN_KEY) || ''); } catch (_) { return ''; } }
       function setDowntifyToken(t) { try { localStorage.setItem(DOWNTIFY_TOKEN_KEY, String(t||'')); } catch (_) {} }
       let downtifyAlbumsCache = [];
+      let downtifyRetryTimer = null;
+      function scheduleDowntifyRetry(delayMs) {
+        if (downtifyRetryTimer) return;
+        downtifyRetryTimer = setTimeout(async () => {
+          downtifyRetryTimer = null;
+          const base = getDowntifyUrl();
+          if (!base) return;
+          try {
+            const albums = await downtifyFetch('/api/library/albums', { cache: 'no-store' }, false, 12000);
+            if (Array.isArray(albums)) { downtifyAlbumsCache = albums; }
+          } catch (_) {}
+        }, (typeof delayMs === 'number' && delayMs > 0) ? delayMs : 30000);
+      }
       async function downtifyFetch(path, opts, asBase64, timeoutMs) {
         const base = getDowntifyUrl();
         if (!base) throw new Error('URL Downtify non configurée');
@@ -1389,6 +1402,7 @@
           return favs;
         } catch (e) {
           console.error('Downtify error', e);
+          scheduleDowntifyRetry(15000);
           if (!silent) {
             fbStatus.textContent = 'Downtify: ' + (e && e.message ? e.message : e);
             renderFavoritesBar([]);
@@ -1590,6 +1604,7 @@
           }
         } catch (e) {
           console.warn('Downtify /api/stream:', e);
+          scheduleDowntifyRetry(20000);
         }
         if (!responded) return false;
         try {
@@ -1677,6 +1692,7 @@
           fbStatus.textContent = fav.downtifySearch ? 'Source indisponible pour ce titre.' : 'Aucune source FSound liée — relancez ce titre sur fsound.lol puis re-likez-le.';
         } catch (e) {
           console.error(e);
+          scheduleDowntifyRetry(15000);
           fbStatus.textContent = 'Erreur: ' + (e && e.message ? e.message : e);
         } finally {
           if (card) card.style.opacity = '1';
@@ -1921,6 +1937,7 @@
         try { return await _loadFavoritesFromApiOrig.apply(this, arguments); }
         finally { favsLoading = false; }
       };
+      if (getDowntifyUrl()) { try { scheduleDowntifyRetry(8000); } catch (_) {} }
       loadFavoritesFromApi();
       setInterval(() => { if (collectionPanel.classList.contains('open')) loadFavoritesFromApi(); }, 30000);
 
