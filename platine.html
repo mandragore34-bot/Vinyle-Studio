@@ -1107,6 +1107,7 @@
               if (!ok) {
                 stopYouTube();
                 state.sourceType = 'youtube';
+                audio.pause(); audio.removeAttribute('src'); audio.load();
                 playYouTube(ytId);
               }
               setStatus('Lecture: ' + (fav.title || track.title || 'favori'));
