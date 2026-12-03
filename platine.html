@@ -486,7 +486,7 @@
       function getDowntifyToken() { try { return String(localStorage.getItem(DOWNTIFY_TOKEN_KEY) || ''); } catch (_) { return ''; } }
       function setDowntifyToken(t) { try { localStorage.setItem(DOWNTIFY_TOKEN_KEY, String(t||'')); } catch (_) {} }
       let downtifyAlbumsCache = [];
-      async function downtifyFetch(path, opts, asBase64) {
+      async function downtifyFetch(path, opts, asBase64, timeoutMs) {
         const base = getDowntifyUrl();
         if (!base) throw new Error('URL Downtify non configurée');
         const url = path.startsWith('http') ? path : (base + path);
@@ -497,12 +497,13 @@
           const r = await fetch(url, Object.assign({ credentials: 'omit' }, opts || {}, { headers }));
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const ct = r.headers.get('content-type') || '';
-          if (asBase64) { const b = await r.arrayBuffer(); let bin=''; const bytes=new Uint8Array(b); for(let i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]); return { base64: btoa(bin), contentType: ct }; }
+          if (asBase64) { const bytes=new Uint8Array(await r.arrayBuffer()); let bin=''; const CH=0x8000; for(let i=0;i<bytes.length;i+=CH) bin+=String.fromCharCode.apply(null, bytes.subarray(i,i+CH)); return { base64: btoa(bin), contentType: ct }; }
           return ct.includes('application/json') ? r.json() : r.text();
         } catch (e) {
           return await new Promise((resolve, reject) => {
             let done = false;
-            const timer = setTimeout(() => { if (done) return; done = true; window.removeEventListener('message', onRes); reject(e); }, 15000);
+            const waitMs = (typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 15000;
+            const timer = setTimeout(() => { if (done) return; done = true; window.removeEventListener('message', onRes); reject(e); }, waitMs);
             function onRes(ev) {
               const d = ev.data; if (!d || d.type !== 'VINYL_PROXY_RESULT') return;
               if (done) return; done = true; clearTimeout(timer); window.removeEventListener('message', onRes);
@@ -1100,10 +1101,16 @@
           setCover(cover);
           const ytId = track.youtubeId || fav.youtubeId || '';
           if (ytId) {
-            state.sourceType = 'youtube';
             setTrackMeta(fav.title || track.title, fav.artist || track.artist, 'Source: FSound.lol');
-            playYouTube(ytId);
-            setStatus('Lecture: ' + (fav.title || track.title || 'favori'));
+            setStatus('Chargement sans publicité…');
+            playYouTubeAdFree(ytId, fav).then((ok) => {
+              if (!ok) {
+                stopYouTube();
+                state.sourceType = 'youtube';
+                playYouTube(ytId);
+              }
+              setStatus('Lecture: ' + (fav.title || track.title || 'favori'));
+            });
           } else if (track.preview) {
             state.sourceType = 'audio';
             stopYouTube();
@@ -1485,6 +1492,49 @@
         } catch (_) {}
       }
       function stopYouTube() { try { if (ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch (_) {} stopYtPoll(); }
+      function canReachDowntify() {
+        if (!getDowntifyUrl()) return false;
+        if (location.protocol !== 'https:') return true;
+        return !!window.__fsvBridgeSeen;
+      }
+      // Fetch the ad-free audio of a YouTube track through Downtify (yt-dlp -> /api/stream).
+      // Fast direct URL first, then the server-cached file. Returns false to fall back to YouTube.
+      async function playYouTubeAdFree(videoId, fav) {
+        if (!videoId || !canReachDowntify()) return false;
+        state.sourceType = 'audio';
+        stopYouTube();
+        const rate = () => { audio.playbackRate = (fav && fav.speed === 45) ? 1.15 : 1.0; };
+        let responded = false;
+        try {
+          const r = await downtifyFetch('/api/stream?video_id=' + encodeURIComponent(videoId), { cache: 'no-store' }, false, 20000);
+          responded = true;
+          const u = r && (typeof r === 'string' ? (JSON.parse(r).url || '') : (r.url || ''));
+          if (u) {
+            audio.src = u; rate();
+            await play();
+            setStatus('Lecture sans publicité');
+            return true;
+          }
+        } catch (e) {
+          console.warn('Downtify /api/stream:', e);
+        }
+        if (!responded) return false;
+        try {
+          const r = await downtifyFetch('/api/stream/file?video_id=' + encodeURIComponent(videoId) + '&duration=0', { cache: 'no-store' }, true, 90000);
+          if (!r || !r.base64) return false;
+          const bin = atob(r.base64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          audio.src = URL.createObjectURL(new Blob([bytes], { type: r.contentType || 'audio/mp4' }));
+          rate();
+          await play();
+          setStatus('Lecture sans publicité');
+          return true;
+        } catch (e) {
+          console.warn('YouTube sans pub indisponible:', e);
+          return false;
+        }
+      }
 
       async function playFavoriteFromApi(fav, card) {
         fbStatus.textContent = 'Chargement…';
@@ -1535,10 +1585,15 @@
             return;
           }
           if (fav.youtubeId) {
-            state.sourceType = 'youtube';
-            audio.pause(); audio.removeAttribute('src'); audio.load();
             const srcLabel = fav.downtifySearch ? 'Source: Catalogue (Downtify)' : 'Source: FSound.lol';
             setTrackMeta(fav.title, fav.artist, srcLabel);
+            fbStatus.textContent = 'Chargement sans publicité…';
+            if (await playYouTubeAdFree(fav.youtubeId, fav)) {
+              fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori');
+              return;
+            }
+            state.sourceType = 'youtube';
+            audio.pause(); audio.removeAttribute('src'); audio.load();
             playYouTube(fav.youtubeId);
             fbStatus.textContent = 'Lecture: ' + (fav.title || 'favori');
             return;
@@ -1643,12 +1698,19 @@
             const list = Array.isArray(res) ? res : [];
             const hit = list.find(s => s && s.song_id) || null;
             if (hit && hit.song_id) {
+              const hitTitle = hit.name || title;
+              const hitArtist = (Array.isArray(hit.artists) ? hit.artists.join(', ') : artist) || artist;
+              setTrackMeta(hitTitle, hitArtist, 'Source: Catalogue (YouTube)');
+              catStatus.textContent = 'Chargement sans publicité…';
+              if (await playYouTubeAdFree(hit.song_id, null)) {
+                catStatus.textContent = 'Lecture: ' + hitTitle;
+                return;
+              }
               stopYouTube();
               state.sourceType = 'youtube';
               audio.pause(); audio.removeAttribute('src'); audio.load();
-              setTrackMeta(hit.name || title, (Array.isArray(hit.artists) ? hit.artists.join(', ') : artist) || artist, 'Source: Catalogue (YouTube)');
               playYouTube(hit.song_id);
-              catStatus.textContent = 'Lecture: ' + (hit.name || title);
+              catStatus.textContent = 'Lecture: ' + hitTitle;
               return;
             }
           }
@@ -1727,6 +1789,7 @@
         if (!d || typeof d !== 'object') return;
         if (d.type === 'VINYL_BRIDGE_READY') {
           extensionBridgeSeen = true;
+          window.__fsvBridgeSeen = true;
           setStatus('Extension détectée — sync favoris active.');
           loadFavoritesFromApi();
         }
