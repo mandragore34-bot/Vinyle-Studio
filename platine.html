@@ -168,7 +168,7 @@
     #catList p{margin:0;padding:10px 0;font-size:12px;opacity:.7}
     #collectionListView .lv-item{display:flex;gap:10px;align-items:center;width:100%;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,0.08);cursor:pointer}
     #collectionListView .lv-item:hover{background:rgba(255,255,255,0.04)}
-    #collectionListView .lv-cover{width:44px;height:44px;border-radius:6px;object-fit:cover;background:#333;flex:none}
+    #collectionListView .lv-cover{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#333;flex:none}
     #collectionListView .lv-meta{flex:1;min-width:0}
     #collectionListView .lv-meta b{display:block;font-size:13px;color:#f1ead8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #collectionListView .lv-meta span{display:block;font-size:11px;color:rgba(241,234,216,0.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -437,7 +437,7 @@
     </div>
     <a class="fb-add" href="https://fsound.lol/" target="_blank" rel="noopener noreferrer">+ Ajouter un disque depuis fsound.lol</a>
     <div class="seg" id="modeSeg"><button id="modeLib" class="on" type="button">Ma collection</button><button id="modeCat" type="button">Catalogue</button></div>
-    <div class="row" id="collectionFilterRow" style="gap:8px;margin-bottom:10px;">
+    <div class="row" id="collectionFilterRow" style="gap:8px;margin-bottom:10px;display:none;">
       <input id="collectionFilter" type="search" placeholder="Filtrer ma collection (titre, artiste)…" style="flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#fff;font-size:12px;" />
       <select id="collectionSort" style="padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.15);background:#1a1a1c;color:#fff;font-size:12px;">
         <option value="recent">Récents</option>
@@ -1656,7 +1656,7 @@
         modeCat.classList.toggle('on', m==='cat');
         catView.style.display = m==='cat' ? '' : 'none';
         catalogSearchRow.style.display = 'flex';
-        if (collectionFilterRow) collectionFilterRow.style.display = m==='lib' ? 'flex' : 'none';
+        if (collectionFilterRow) collectionFilterRow.style.display = 'none';
         const addLink = document.querySelector('.fb-add'); if(addLink) addLink.style.display = m==='lib' ? '' : 'none';
         if (m==='cat') {
           crateWrap.style.display = 'none';
