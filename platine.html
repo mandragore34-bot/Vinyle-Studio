@@ -294,7 +294,7 @@
                 <circle cx="150" cy="270" r="4" fill="#888"/>
                 <g id="platterArt" style="display:none">
                   <foreignObject x="-78" y="42" width="456" height="456" style="pointer-events:none">
-                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;background:#111">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#111">
                       <img id="platterArtImg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
                     </div>
                   </foreignObject>
@@ -657,7 +657,7 @@
                 <circle cx="150" cy="270" r="7" fill="#d8d8d8" stroke="#0005"/>
                 <g id="platterArt" style="display:none">
                   <foreignObject x="-78" y="42" width="456" height="456" style="pointer-events:none">
-                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;background:#111">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#111">
                       <img id="platterArtImg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
                     </div>
                   </foreignObject>
@@ -713,7 +713,7 @@
                 <circle cx="150" cy="270" r="7" fill="#999" stroke="#0005"/>
                 <g id="platterArt" style="display:none">
                   <foreignObject x="-78" y="42" width="456" height="456" style="pointer-events:none">
-                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;background:#111">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#111">
                       <img id="platterArtImg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
                     </div>
                   </foreignObject>
@@ -840,7 +840,63 @@
             el.style.display = 'none';
           }
         };
-        const setArt = (url) => {
+        // Bake the cover into a circular PNG (transparent corners). Even if a browser
+        // fails to clip the <img>/foreignObject while spinning, the disc stays round.
+        const circularArtReady = new Map();
+        const circularArtPending = new Map();
+        function bakeCircularCover(url) {
+          if (!url) return Promise.resolve('');
+          if (circularArtReady.has(url)) return Promise.resolve(circularArtReady.get(url));
+          if (circularArtPending.has(url)) return circularArtPending.get(url);
+          const job = new Promise((resolve) => {
+            const finish = (value) => {
+              circularArtReady.set(url, value || '');
+              while (circularArtReady.size > 60) {
+                const oldest = circularArtReady.keys().next().value;
+                circularArtReady.delete(oldest);
+              }
+              circularArtPending.delete(url);
+              resolve(value || '');
+            };
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.referrerPolicy = 'no-referrer';
+            let done = false;
+            const timer = setTimeout(() => { if (!done) { done = true; finish(''); } }, 8000);
+            img.onload = () => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              try {
+                const S = 720;
+                const cv = document.createElement('canvas');
+                cv.width = S; cv.height = S;
+                const ctx = cv.getContext('2d');
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.clip();
+                const iw = img.naturalWidth || img.width;
+                const ih = img.naturalHeight || img.height;
+                if (!iw || !ih) { finish(''); return; }
+                const sc = Math.max(S / iw, S / ih);
+                const w = iw * sc, h = ih * sc;
+                ctx.drawImage(img, (S - w) / 2, (S - h) / 2, w, h);
+                ctx.restore();
+                finish(cv.toDataURL('image/png'));
+              } catch (_) {
+                finish('');
+              }
+            };
+            img.onerror = () => { if (done) return; done = true; clearTimeout(timer); finish(''); };
+            img.src = url;
+          });
+          circularArtPending.set(url, job);
+          return job;
+        }
+        let artRequestUrl = '';
+        const applyArt = (url) => {
           if (!platterArtImage) return;
           if (url) {
             platterArtImage.setAttribute('href', url);
@@ -853,6 +909,18 @@
             try { platterArtImage.removeAttribute('src'); } catch (_) {}
             if (platterArt) platterArt.style.display = 'none';
           }
+        };
+        const setArt = (url) => {
+          artRequestUrl = url || '';
+          if (!url) { applyArt(''); return; }
+          const ready = circularArtReady.get(url);
+          if (ready) { applyArt(ready); return; }
+          // Hide the art until the circular version is ready: never show a square.
+          applyArt('');
+          bakeCircularCover(url).then((circ) => {
+            if (artRequestUrl !== url) return;
+            applyArt(circ || url);
+          });
         };
         if (src) {
           coverImage.src = src;
