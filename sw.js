@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vinyl-fsound-v12';
+const CACHE_NAME = 'vinyl-fsound-v13';
 const APP_ASSETS = [
   './platine.html',
   './manifest.webmanifest',
@@ -36,4 +36,3 @@ self.addEventListener('fetch', (event) => {
     }).catch(() => caches.match(event.request).then(r => r || caches.match('./platine.html')))
   );
 });
-
