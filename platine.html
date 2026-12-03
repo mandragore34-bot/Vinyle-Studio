@@ -826,7 +826,33 @@
         if (pi) pi.setAttribute('d', playing ? 'M402 484h6v20h-6zM413 484h6v20h-6z' : 'M403 484l16 10-16 10z');
       }
 
-      function setCover(src) {
+      function renderVinylLabel(artist, title) {
+        const lg = document.getElementById('labelDisc');
+        if (!lg) return;
+        const old = lg.querySelector('text');
+        if (old) { try { old.remove(); } catch (_) {} }
+        const a = String(artist || 'FSOUND');
+        const t = String(title || 'Vinyle');
+        const str = a + ' ' + t;
+        let hh = 0;
+        for (let i = 0; i < str.length; i++) hh = (hh * 31 + str.charCodeAt(i)) >>> 0;
+        const hue = hh % 360;
+        const c = lg.querySelector('circle');
+        if (c) c.setAttribute('fill', 'hsl(' + hue + ' 42% 30%)');
+        const ns = 'http://www.w3.org/2000/svg';
+        function mk(txt, y, size, weight) {
+          const el = document.createElementNS(ns, 'text');
+          el.setAttribute('x', '150'); el.setAttribute('y', String(y));
+          el.setAttribute('text-anchor', 'middle'); el.setAttribute('font-size', String(size));
+          el.setAttribute('font-family', 'Arial'); el.setAttribute('font-weight', weight ? '700' : '400');
+          el.setAttribute('fill', '#f6efdf');
+          el.textContent = txt;
+          lg.appendChild(el);
+        }
+        mk(a, 264, 6.5, true);
+        mk(t, 279, 6.5, true);
+      }
+      function setCover(src, artist, title) {
         const setImg = (el, url) => {
           if (!el) return;
           if (url) {
@@ -933,6 +959,7 @@
           coverImage.style.display = 'none';
           defaultCover.style.display = 'block';
           setArt('');
+          renderVinylLabel(artist, title);
         }
         labelImage.removeAttribute('src');
         labelImage.style.display = 'none';
@@ -1630,7 +1657,7 @@
         try {
           applyVinylColor(fav.vinylColor || '#1a1a1a');
           setSpeed(fav.speed || 33);
-          setCover(fav.cover || '');
+          setCover(fav.cover || '', fav.artist, fav.title);
           if (fav.downtify && !fav.downtifySearch) {
             const base = getDowntifyUrl();
             const tracks = await downtifyFetch('/tracks?album=' + encodeURIComponent(fav.title) + '&artist=' + encodeURIComponent(fav.artist));
