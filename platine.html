@@ -442,6 +442,7 @@
         <option value="recent">Récents</option>
         <option value="artist">Artiste</option>
         <option value="title">Titre</option>
+        <option value="genre">Genre</option>
       </select>
       <button class="fb-btn" id="collectionViewBtn" type="button">Liste</button>
     </div>
@@ -463,6 +464,7 @@
         <button class="btn" id="cratePlay" type="button">Jouer ce disque</button>
         <button class="fb-btn" id="crateAlbum" type="button">Tout l'album</button>
         <button class="fb-btn" id="crateDelete" type="button">Retirer</button>
+        <button class="fb-btn" id="crateGather" type="button">Tout réunir</button>
       </div>
     </div>
     <div class="fb-list" id="fbList" style="display:none"></div>
@@ -1301,7 +1303,8 @@
           speed: Number(row.speed) === 45 ? 45 : 33,
           savedAt: row.saved_at ? Date.parse(row.saved_at) : (row.savedAt || Date.now()),
           audioUrl: String(row.audio_url || row.audioUrl || ''),
-          youtubeId: youtubeId
+          youtubeId: youtubeId,
+          genre: String(row.genre || row.Genre || row.genre_name || row.genreLabel || '')
         };
       }
 
@@ -1518,6 +1521,7 @@
         if (q) list = list.filter(f => ((f.title||'') + ' ' + (f.artist||'')).toLowerCase().includes(q));
         if (collectionSortMode === 'artist') list.sort((a,b) => (a.artist||'').localeCompare(b.artist||'', 'fr') || (a.title||'').localeCompare(b.title||'', 'fr'));
         else if (collectionSortMode === 'title') list.sort((a,b) => (a.title||'').localeCompare(b.title||'', 'fr'));
+        else if (collectionSortMode === 'genre') list.sort((a,b) => (a.genre||'').localeCompare(b.genre||'', 'fr') || (a.artist||'').localeCompare(b.artist||'', 'fr') || (a.title||'').localeCompare(b.title||'', 'fr'));
         else list.sort((a,b) => (b.savedAt||0) - (a.savedAt||0));
         return list;
       }
@@ -1876,6 +1880,8 @@
       document.getElementById('crateNext').addEventListener('click', function(){ if(!crateFavs.length) return; crateSel = (crateSel + 1) % crateFavs.length; renderCrate(crateFavs); });
       document.getElementById('cratePlay').addEventListener('click', function(){ if(!crateFavs.length) return; playFavoriteFromApi(crateFavs[crateSel], null); });
       document.getElementById('crateDelete').addEventListener('click', function(){ if(!crateFavs.length) return; deleteFavorite(crateFavs[crateSel], null); });
+      const crateGatherBtn = document.getElementById('crateGather');
+      if (crateGatherBtn) crateGatherBtn.addEventListener('click', function(){ if(!collectionAllFavs.length) return; crateFavs = collectionAllFavs.slice(); crateSel = 0; renderCrate(crateFavs); });
       const crateAlbumBtn = document.getElementById('crateAlbum');
       crateAlbumBtn.addEventListener('click', function(){
         if (!crateFavs.length) return;
