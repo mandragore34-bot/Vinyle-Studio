@@ -293,11 +293,7 @@
                 <circle cx="150" cy="270" r="9" fill="#111"/>
                 <circle cx="150" cy="270" r="4" fill="#888"/>
                 <g id="platterArt" style="display:none">
-                  <foreignObject x="-78" y="42" width="456" height="456" style="pointer-events:none">
-                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#111">
-                      <img id="platterArtImg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
-                    </div>
-                  </foreignObject>
+                  <image id="platterArtImg" href="" x="-78" y="42" width="456" height="456" preserveAspectRatio="xMidYMid slice" clip-path="url(#discClipA)" style="pointer-events:none"/>
                 </g>
               </g>
 
@@ -656,11 +652,7 @@
                 <g id="labelDisc" opacity="0.95"><circle cx="150" cy="270" r="34" fill="#2b2b30" stroke="#0003"/><text x="150" y="274" text-anchor="middle" font-size="8" font-family="Arial" fill="#eee" font-weight="700">FSOUND</text></g>
                 <circle cx="150" cy="270" r="7" fill="#d8d8d8" stroke="#0005"/>
                 <g id="platterArt" style="display:none">
-                  <foreignObject x="-78" y="42" width="456" height="456" style="pointer-events:none">
-                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#111">
-                      <img id="platterArtImg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
-                    </div>
-                  </foreignObject>
+                  <image id="platterArtImg" href="" x="-78" y="42" width="456" height="456" preserveAspectRatio="xMidYMid slice" clip-path="url(#discClipB)" style="pointer-events:none"/>
                 </g>
               </g>
               <circle cx="400" cy="110" r="84" fill="#0c0c0e" filter="url(#sh)"/>
@@ -712,11 +704,7 @@
                 <g id="labelDisc" opacity="0.95"><circle cx="150" cy="270" r="34" fill="#d4a85a" stroke="#0003"/><circle cx="150" cy="270" r="12" fill="rgba(0,0,0,0.08)"/><text x="150" y="274" text-anchor="middle" font-size="8" font-family="Arial" fill="#2b1b00" font-weight="700">FSOUND</text></g>
                 <circle cx="150" cy="270" r="7" fill="#999" stroke="#0005"/>
                 <g id="platterArt" style="display:none">
-                  <foreignObject x="-78" y="42" width="456" height="456" style="pointer-events:none">
-                    <div xmlns="http://www.w3.org/1999/xhtml" style="width:456px;height:456px;border-radius:50%;overflow:hidden;clip-path:circle(50% at 50% 50%);background:#111">
-                      <img id="platterArtImg" alt="" style="width:100%;height:100%;object-fit:cover;display:block"/>
-                    </div>
-                  </foreignObject>
+                  <image id="platterArtImg" href="" x="-78" y="42" width="456" height="456" preserveAspectRatio="xMidYMid slice" clip-path="url(#discClipC)" style="pointer-events:none"/>
                 </g>
               </g>
               <circle cx="400" cy="110" r="84" fill="#e6e0d2" filter="url(#sh)"/>
@@ -915,11 +903,11 @@
           if (!url) { applyArt(''); return; }
           const ready = circularArtReady.get(url);
           if (ready) { applyArt(ready); return; }
-          // Hide the art until the circular version is ready: never show a square.
-          applyArt('');
+          // Show raw URL immediately (SVG clip-path keeps it round), then swap to baked circular PNG.
+          applyArt(url);
           bakeCircularCover(url).then((circ) => {
             if (artRequestUrl !== url) return;
-            applyArt(circ || url);
+            if (circ) applyArt(circ);
           });
         };
         if (src) {
