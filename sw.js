@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vinyl-fsound-v10';
+const CACHE_NAME = 'vinyl-fsound-v11';
 const APP_ASSETS = [
   './platine.html',
   './manifest.webmanifest',
